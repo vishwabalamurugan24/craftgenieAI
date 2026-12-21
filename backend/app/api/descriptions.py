@@ -1,0 +1,61 @@
+import os
+import tempfile
+
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+
+from app.services.description_service import generate_description_options
+from app.services.speech_service import transcribe_audio
+
+router = APIRouter(prefix="/api/voice", tags=["voice"])
+
+MAX_AUDIO_BYTES = 20 * 1024 * 1024  # 20 MB
+
+
+@router.post("/to-description")
+async def to_description(
+    file: UploadFile = File(...),
+    language: str = Form("auto"),
+    craft_type: str = Form("other"),
+):
+    """Turn one audio recording into three listing description options."""
+    suffix = os.path.splitext(file.filename or "")[1] or ".wav"
+    tmp_path = ""
+
+    try:
+        audio_bytes = await file.read()
+        if not audio_bytes:
+            raise HTTPException(400, "The audio file is empty.")
+        if len(audio_bytes) > MAX_AUDIO_BYTES:
+            raise HTTPException(413, "The audio file is too large. Keep it under 20 MB.")
+
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            tmp.write(audio_bytes)
+            tmp_path = tmp.name
+
+        transcript = await transcribe_audio(tmp_path, language=language)
+        if not transcript["text"]:
+            raise HTTPException(422, "We could not hear any words. Please record again.")
+
+        options = await generate_description_options(
+            transcript=transcript["text"],
+            detected_language=transcript["language"],
+            craft_type=craft_type,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        print("🚨 VOICE ERROR:", str(e))
+        raise HTTPException(500, f"Could not create the description: {str(e)}")
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+    return {
+        "transcript": transcript["text"],
+        "detected_language": transcript["language"],
+        # First option is also returned on its own, for older clients.
+        "description_en": options[0]["en"],
+        "description_hi": options[0]["hi"],
+        "tags": options[0]["tags"],
+        "options": options,
+    }

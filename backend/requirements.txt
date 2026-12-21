@@ -1,0 +1,12 @@
+fastapi==0.115.0
+uvicorn[standard]==0.32.0
+supabase==2.9.1
+python-multipart==0.0.12
+httpx==0.27.2
+python-dotenv==1.0.1
+pydantic==2.9.2
+pydantic-settings==2.6.0
+groq==0.13.1
+rembg==2.0.67
+pillow==10.4.0
+pytest==8.3.3
