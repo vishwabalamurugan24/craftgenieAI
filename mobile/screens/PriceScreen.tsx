@@ -2,136 +2,217 @@ import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
   ScrollView,
+  Alert,
 } from 'react-native';
-
-import Assistant from '../components/Assistant';
+import { MaterialIcons } from '@expo/vector-icons';
 import { TRANSLATIONS } from '../utils/translations';
+import { getAppLanguage } from '../utils/languageStore';
 import { BACKEND_URL } from '../utils/config';
 
+const COLORS = {
+  primary: '#141558',
+  onPrimary: '#FFFFFF',
+  primaryContainer: '#2B2D6E',
+  secondaryContainer: '#FFDBD1',
+  onSecondaryContainer: '#5E1600',
+  successContainer: '#D7F5DD',
+  onSuccessContainer: '#0B461C',
+  surface: '#FFF8F3',
+  surfaceContainerLow: '#FBF2EA',
+  surfaceContainerLowest: '#FFFFFF',
+  surfaceContainerHighest: '#EFE7DF',
+  onSurface: '#1F1B17',
+  onSurfaceVariant: '#464650',
+  outlineVariant: '#C7C5D2',
+};
+
 export default function PriceScreen({ navigation, route }: any) {
-  const t = route.params?.t || TRANSLATIONS.en;
+  const lang = route?.params?.language || getAppLanguage() || 'en';
+  const t = route?.params?.t || (TRANSLATIONS as any)[lang] || TRANSLATIONS.en;
+  const isPreview = route?.params?.preview === true;
+  const { photoUri, audioUri } = route?.params || {};
+  const language = lang;
 
-  // Get all params passed from previous screens
-  const { photoUri, language, audioUri } = route.params || {};
-
-  const [materialCost, setMaterialCost] = useState(0);
-  const [hours, setHours] = useState(0);
+  const [materialCost, setMaterialCost] = useState(isPreview ? 200 : 500);
+  const [hours, setHours] = useState(isPreview ? 4 : 6);
   const [suggestion, setSuggestion] = useState<any>(null);
+  const [showManual, setShowManual] = useState(false);
+  const [customPrice, setCustomPrice] = useState('');
 
   const absoluteFloor = suggestion?.floor ?? materialCost + hours * 50;
-  // Local fallback, used only when the backend is not reachable.
-  // The agreed rule is cost x 2.5 to cost x 4, so use the middle (x 3.25).
   const fallbackPrice = absoluteFloor > 0 ? Math.round(absoluteFloor * 3.25) : 0;
   const suggestedPrice = suggestion ? Math.round((suggestion.min + suggestion.max) / 2) : fallbackPrice;
 
-  // Ask the backend for a fair price range (debounced).
-  useEffect(() => {
-    if (materialCost === 0 && hours === 0) {
+  const minP = suggestion?.min ?? Math.round((absoluteFloor * 1.2) / 50) * 50;
+  const maxP = suggestion?.max ?? Math.round((absoluteFloor * 1.8) / 50) * 50;
+  const rangeText = `₹${minP.toLocaleString('en-IN')} – ₹${maxP.toLocaleString('en-IN')}`;
+
+  const acceptedPrice = customPrice ? parseInt(customPrice, 10) || suggestedPrice : suggestedPrice;
+
+  const getSuggestion = async () => {
+    if (isPreview || (materialCost === 0 && hours === 0)) {
       setSuggestion(null);
       return;
     }
-
-    const timer = setTimeout(async () => {
-      try {
-        const response = await fetch(`${BACKEND_URL}/api/pricing/suggest`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            material_cost: materialCost,
-            hours_worked: hours,
-            craft_type: route.params?.craftType || 'other',
-          }),
-        });
-        if (response.ok) {
-          setSuggestion(await response.json());
-        } else {
-          setSuggestion(null);
-        }
-      } catch (error) {
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/pricing/suggest`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          material_cost: materialCost,
+          hours_worked: hours,
+          craft_type: route?.params?.craftType || 'other',
+        }),
+      });
+      if (response.ok) {
+        setSuggestion(await response.json());
+      } else {
         setSuggestion(null);
       }
-    }, 400);
+    } catch (error) {
+      setSuggestion(null);
+    }
+  };
 
+  useEffect(() => {
+    const timer = setTimeout(getSuggestion, 400);
     return () => clearTimeout(timer);
   }, [materialCost, hours]);
 
+  const goBack = () => {
+    if (navigation?.canGoBack?.()) navigation.goBack();
+    else navigation?.navigate('Home');
+  };
+
+  const accept = () => {
+    navigation.navigate('Review', {
+      photoUri,
+      language,
+      materialCost,
+      hours,
+      suggestedPrice: acceptedPrice,
+      audioUri,
+      t,
+    });
+  };
+
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Assistant text={t.assistantPrice} language={language || 'en'} />
-
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>{t.priceTitle}</Text>
-          <Text style={styles.headerSubtitle}>{t.speakSubtitle}</Text>
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{t.materialCost}</Text>
-          <Text style={styles.cardValue}>₹ {materialCost}</Text>
-
-          <View style={styles.buttonRow}>
-            {[10, 50, 100, 500].map((amount) => (
-              <TouchableOpacity key={amount} style={styles.addBtn} onPress={() => setMaterialCost(materialCost + amount)}>
-                <Text style={styles.addBtnText}>+{amount}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-          <TouchableOpacity onPress={() => setMaterialCost(0)}>
-            <Text style={styles.resetText}>{t.reset}</Text>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerRow}>
+          <TouchableOpacity style={styles.backButton} onPress={goBack} activeOpacity={0.7}>
+            <MaterialIcons name="arrow-back" size={24} color={COLORS.onSurface} />
           </TouchableOpacity>
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{t.timeSpent}</Text>
-          <Text style={styles.cardValue}>{hours} hrs</Text>
-
-          <View style={styles.buttonRow}>
-            {[1, 2, 4, 8].map((amt) => (
-              <TouchableOpacity key={amt} style={styles.addBtn} onPress={() => setHours(hours + amt)}>
-                <Text style={styles.addBtnText}>+{amt} hr</Text>
-              </TouchableOpacity>
-            ))}
+          <View style={styles.headerCenter}>
+            <Text style={styles.stepLabel}>Step 3 of 5</Text>
+            <Text style={styles.headerTitle}>Set Fair Price</Text>
           </View>
-          <TouchableOpacity onPress={() => setHours(0)}>
-            <Text style={styles.resetText}>{t.reset}</Text>
-          </TouchableOpacity>
+          <View style={styles.headerSpacer} />
+        </View>
+        <View style={styles.progressRow}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <View key={i} style={[styles.progressSeg, i < 3 ? styles.progressSegActive : styles.progressSegInactive]} />
+          ))}
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        {/* Cost input */}
+        <View style={styles.fieldBlock}>
+          <Text style={styles.fieldLabel}>Material Cost (₹)</Text>
+          <View style={styles.inputRow}>
+            <View style={styles.inputWrap}>
+              <Text style={styles.currencyPrefix}>₹</Text>
+              <TextInput
+                style={styles.numberInput}
+                value={String(materialCost)}
+                onChangeText={(v) => setMaterialCost(parseInt(v, 10) || 0)}
+                keyboardType="numeric"
+                placeholder="0"
+                placeholderTextColor={COLORS.onSurfaceVariant}
+              />
+            </View>
+            <TouchableOpacity style={styles.micButton} activeOpacity={0.85}>
+              <MaterialIcons name="mic" size={24} color={COLORS.onSecondaryContainer} />
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.hint}>Say: "My material cost is 500 rupees"</Text>
         </View>
 
-        {absoluteFloor > 0 && (
-          <View style={styles.resultCard}>
-            <Text style={styles.resultTitle}>{t.suggestedPrice}</Text>
-            <Text style={styles.resultPrice}>₹ {suggestedPrice}</Text>
-            {suggestion && (
-              <Text style={styles.resultRange}>
-                Fair range: ₹{suggestion.min} - ₹{suggestion.max} (cost × 2.5 to × 4)
-              </Text>
-            )}
-            <Text style={styles.resultSub}>*Never sell below ₹{Math.round(absoluteFloor)}</Text>
+        {/* Hours input */}
+        <View style={styles.fieldBlock}>
+          <Text style={styles.fieldLabel}>Time Spent (hours)</Text>
+          <View style={styles.inputRow}>
+            <TextInput
+              style={[styles.numberInput, styles.hoursInput]}
+              value={String(hours)}
+              onChangeText={(v) => setHours(parseInt(v, 10) || 0)}
+              keyboardType="numeric"
+              placeholder="0"
+              placeholderTextColor={COLORS.onSurfaceVariant}
+            />
+            <TouchableOpacity style={styles.micButton} activeOpacity={0.85}>
+              <MaterialIcons name="mic" size={24} color={COLORS.onSecondaryContainer} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Get Price Suggestion button */}
+        <TouchableOpacity style={styles.suggestButton} onPress={getSuggestion} activeOpacity={0.85}>
+          <MaterialIcons name="calculate" size={24} color={COLORS.onSecondaryContainer} />
+          <Text style={styles.suggestButtonText}>Get Price Suggestion</Text>
+        </TouchableOpacity>
+
+        {/* AI suggestion card */}
+        <View style={styles.suggestionCard}>
+          <View style={styles.suggestionHeader}>
+            <Text style={styles.suggestionLabel}>Suggested Fair Price</Text>
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>eSARAS Match</Text>
+            </View>
+          </View>
+          <Text style={styles.priceRange}>{rangeText}</Text>
+          <Text style={styles.suggestionBody}>
+            Based on your cost and similar brass products sold by artisans.
+          </Text>
+        </View>
+
+        {/* Manual override box */}
+        {showManual && (
+          <View style={styles.manualBox}>
+            <Text style={styles.fieldLabel}>Enter Your Own Price (₹)</Text>
+            <TextInput
+              style={styles.manualInput}
+              value={customPrice}
+              onChangeText={setCustomPrice}
+              keyboardType="numeric"
+              placeholder="e.g., 1500"
+              placeholderTextColor={COLORS.onSurfaceVariant}
+            />
           </View>
         )}
       </ScrollView>
 
+      {/* Bottom actions */}
       <View style={styles.footer}>
+        <TouchableOpacity style={styles.acceptButton} onPress={accept} activeOpacity={0.85}>
+          <MaterialIcons name="check-circle" size={24} color={COLORS.onPrimary} />
+          <Text style={styles.acceptButtonText}>Accept {customPrice ? `₹${customPrice}` : rangeText}</Text>
+        </TouchableOpacity>
+
         <TouchableOpacity
-          style={[styles.cta, absoluteFloor === 0 && styles.ctaDisabled]}
-          onPress={() =>
-            navigation.navigate('Review', {
-              photoUri,
-              language,
-              materialCost,
-              hours,
-              suggestedPrice,
-              audioUri,
-              t,
-            })
-          }
-          disabled={absoluteFloor === 0}
+          style={styles.ownPriceButton}
+          onPress={() => setShowManual((v) => !v)}
+          activeOpacity={0.85}
         >
-          <Text style={styles.ctaText}>{t.nextReview}</Text>
+          <MaterialIcons name="edit" size={24} color={COLORS.primary} />
+          <Text style={styles.ownPriceButtonText}>Enter My Own Price</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -139,25 +220,42 @@ export default function PriceScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fdf8f0' },
-  scrollContent: { padding: 24, paddingBottom: 100 },
-  header: { marginBottom: 20, alignItems: 'center' },
-  headerTitle: { fontSize: 24, fontWeight: 'bold', color: '#8B4513' },
-  headerSubtitle: { fontSize: 16, color: '#666', textAlign: 'center', marginTop: 8 },
-  card: { backgroundColor: '#fff', borderRadius: 16, padding: 20, marginBottom: 16, borderWidth: 1, borderColor: '#e8d5b7' },
-  cardTitle: { fontSize: 18, fontWeight: '600', color: '#333', marginBottom: 8 },
-  cardValue: { fontSize: 32, fontWeight: 'bold', color: '#8B4513', marginBottom: 16 },
-  buttonRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
-  addBtn: { flex: 1, backgroundColor: '#f5e6d3', paddingVertical: 12, marginHorizontal: 4, borderRadius: 8, alignItems: 'center' },
-  addBtnText: { fontSize: 16, fontWeight: 'bold', color: '#8B4513' },
-  resetText: { color: '#d32f2f', fontSize: 14, textAlign: 'center', marginTop: 8 },
-  resultCard: { backgroundColor: '#e8f5e9', borderRadius: 16, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: '#a5d6a7', marginTop: 8 },
-  resultTitle: { fontSize: 18, fontWeight: '600', color: '#2e7d32', marginBottom: 8 },
-  resultPrice: { fontSize: 48, fontWeight: 'bold', color: '#1b5e20', marginBottom: 8 },
-  resultRange: { fontSize: 14, color: '#388e3c', marginBottom: 4 },
-  resultSub: { fontSize: 14, color: '#388e3c', textAlign: 'center' },
-  footer: { padding: 24, backgroundColor: '#fdf8f0' },
-  cta: { backgroundColor: '#8B4513', paddingVertical: 18, borderRadius: 16, alignItems: 'center' },
-  ctaDisabled: { backgroundColor: '#d4b896' },
-  ctaText: { color: '#fff', fontSize: 20, fontWeight: '700' },
+  container: { flex: 1, backgroundColor: COLORS.surface, paddingHorizontal: 16, justifyContent: 'space-between' },
+  header: { paddingTop: 8, gap: 8 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  backButton: { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.surfaceContainerLowest, borderWidth: 1, borderColor: COLORS.outlineVariant, alignItems: 'center', justifyContent: 'center' },
+  headerCenter: { alignItems: 'center', gap: 2 },
+  stepLabel: { fontSize: 14, fontWeight: '700', color: COLORS.primary },
+  headerTitle: { fontSize: 20, fontWeight: '700', color: COLORS.onSurface },
+  headerSpacer: { width: 48 },
+  progressRow: { flexDirection: 'row', gap: 4 },
+  progressSeg: { flex: 1, height: 6, borderRadius: 3 },
+  progressSegActive: { backgroundColor: COLORS.primary },
+  progressSegInactive: { backgroundColor: COLORS.surfaceContainerHighest },
+  scrollContent: { gap: 16, paddingBottom: 16 },
+  fieldBlock: { gap: 4 },
+  fieldLabel: { fontSize: 14, fontWeight: '700', color: COLORS.onSurface },
+  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  inputWrap: { flex: 1, position: 'relative', justifyContent: 'center' },
+  currencyPrefix: { position: 'absolute', left: 16, fontSize: 24, fontWeight: '700', color: COLORS.onSurfaceVariant, zIndex: 1 },
+  numberInput: { flex: 1, minHeight: 56, paddingLeft: 48, paddingRight: 16, borderRadius: 12, backgroundColor: COLORS.surfaceContainerLowest, borderWidth: 2, borderColor: COLORS.outlineVariant, fontSize: 24, fontWeight: '700', color: COLORS.onSurface },
+  hoursInput: { paddingLeft: 16 },
+  micButton: { width: 56, height: 56, borderRadius: 12, backgroundColor: COLORS.secondaryContainer, borderWidth: 1, borderColor: COLORS.outlineVariant, alignItems: 'center', justifyContent: 'center' },
+  hint: { fontSize: 16, color: COLORS.onSurfaceVariant },
+  suggestButton: { width: '100%', minHeight: 56, paddingHorizontal: 24, borderRadius: 12, backgroundColor: COLORS.secondaryContainer, borderWidth: 2, borderColor: COLORS.outlineVariant, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  suggestButtonText: { fontSize: 18, fontWeight: '700', color: COLORS.onSecondaryContainer },
+  suggestionCard: { backgroundColor: COLORS.surfaceContainerLowest, borderWidth: 2, borderColor: COLORS.primary, borderRadius: 16, padding: 16, gap: 8 },
+  suggestionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  suggestionLabel: { fontSize: 14, fontWeight: '700', color: COLORS.primary },
+  badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9999, backgroundColor: COLORS.successContainer },
+  badgeText: { fontSize: 12, fontWeight: '700', color: COLORS.onSuccessContainer },
+  priceRange: { fontSize: 28, lineHeight: 34, fontWeight: '800', color: COLORS.onSurface },
+  suggestionBody: { fontSize: 16, color: COLORS.onSurfaceVariant },
+  manualBox: { backgroundColor: COLORS.surfaceContainerLow, borderWidth: 1, borderColor: COLORS.outlineVariant, borderRadius: 12, padding: 16, gap: 4 },
+  manualInput: { minHeight: 56, paddingHorizontal: 16, borderRadius: 12, backgroundColor: COLORS.surfaceContainerLowest, borderWidth: 2, borderColor: COLORS.primary, fontSize: 24, fontWeight: '700', color: COLORS.onSurface },
+  footer: { gap: 8, paddingBottom: 16 },
+  acceptButton: { width: '100%', minHeight: 56, paddingHorizontal: 24, paddingVertical: 16, borderRadius: 12, backgroundColor: COLORS.primary, borderWidth: 2, borderColor: COLORS.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  acceptButtonText: { fontSize: 18, fontWeight: '700', color: COLORS.onPrimary },
+  ownPriceButton: { width: '100%', minHeight: 56, paddingHorizontal: 24, paddingVertical: 16, borderRadius: 12, backgroundColor: COLORS.surfaceContainerLowest, borderWidth: 2, borderColor: COLORS.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  ownPriceButtonText: { fontSize: 18, fontWeight: '700', color: COLORS.primary },
 });

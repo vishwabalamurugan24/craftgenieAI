@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+@theme {
+  --color-success: #1F6E43;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #D3F3DF;
+  --color-on-success-container: #0B3B21;
+  --color-warning: #945700;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: #FFE4B5;
+  --color-on-warning-container: #4A2A00;
+
+  --color-light-primary: #005454;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #0D6E6E;
+  --color-light-on-primary-container: #9DEDEC;
+  --color-light-secondary: #904D00;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #FD9839;
+  --color-light-on-secondary-container: #693600;
+  --color-light-tertiary: #743C1D;
+  --color-light-on-tertiary: #FFFFFF;
+  --color-light-tertiary-container: #915332;
+  --color-light-on-tertiary-container: #FFD8C6;
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+  --color-light-background: #F7FAF9;
+  --color-light-on-background: #181C1C;
+  --color-light-surface: #F7FAF9;
+  --color-light-surface-dim: #D7DBDA;
+  --color-light-surface-bright: #F7FAF9;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F1F4F3;
+  --color-light-surface-container: #EBEEEE;
+  --color-light-surface-container-high: #E6E9E8;
+  --color-light-surface-container-highest: #E0E3E2;
+  --color-light-on-surface: #181C1C;
+  --color-light-surface-variant: #DAE5E4;
+  --color-light-on-surface-variant: #3E4948;
+  --color-light-outline: #6E7979;
+  --color-light-outline-variant: #BEC9C8;
+  --color-light-inverse-surface: #2D3131;
+  --color-light-inverse-on-surface: #EEF1F0;
+  --color-light-inverse-primary: #84D4D3;
+
+  --color-dark-primary: #84D4D3;
+  --color-dark-on-primary: #003737;
+  --color-dark-primary-container: #0D6E6E;
+  --color-dark-on-primary-container: #9DEDEC;
+  --color-dark-secondary: #FFB77C;
+  --color-dark-on-secondary: #4D2700;
+  --color-dark-secondary-container: #D67918;
+  --color-dark-on-secondary-container: #2A1300;
+  --color-dark-tertiary: #FFB692;
+  --color-dark-on-tertiary: #532205;
+  --color-dark-tertiary-container: #915332;
+  --color-dark-on-tertiary-container: #FFD8C6;
+  --color-dark-error: #FFB4AB;
+  --color-dark-on-error: #690005;
+  --color-dark-error-container: #93000A;
+  --color-dark-on-error-container: #FFDAD6;
+  --color-dark-background: #101414;
+  --color-dark-on-background: #E0E3E2;
+  --color-dark-surface: #101414;
+  --color-dark-surface-dim: #101414;
+  --color-dark-surface-bright: #363A3A;
+  --color-dark-surface-container-lowest: #0B0F0F;
+  --color-dark-surface-container-low: #181C1C;
+  --color-dark-surface-container: #1C2020;
+  --color-dark-surface-container-high: #272B2B;
+  --color-dark-surface-container-highest: #313635;
+  --color-dark-on-surface: #E0E3E2;
+  --color-dark-surface-variant: #3E4948;
+  --color-dark-on-surface-variant: #BEC9C8;
+  --color-dark-outline: #889392;
+  --color-dark-outline-variant: #3E4948;
+  --color-dark-inverse-surface: #E0E3E2;
+  --color-dark-inverse-on-surface: #2D3131;
+  --color-dark-inverse-primary: #016A6A;
+
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-headline: "Bricolage Grotesque", sans-serif;
+  --font-title: "Bricolage Grotesque", sans-serif;
+  --font-body: "Instrument Sans", sans-serif;
+  --font-label: "Instrument Sans", sans-serif;
+  --font-mono: "Fira Code", monospace;
+
+  /* Font sizes (mockup typography) */
+  --text-display-lg-mobile: 30px;
+  --text-display-lg-mobile--line-height: 36px;
+  --text-headline-lg-mobile: 24px;
+  --text-headline-lg-mobile--line-height: 30px;
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 26px;
+  --text-title-lg: 18px;
+  --text-title-lg--line-height: 24px;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 22px;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-label-lg: 15px;
+  --text-label-lg--line-height: 20px;
+  --text-label-md: 13px;
+  --text-label-md--line-height: 18px;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-mono-md: 14px;
+  --text-mono-md--line-height: 20px;
+
+  --radius-sm: 6px;
+  --radius: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-gutter-xl: 20px;
+  --spacing-gutter-2xl: 24px;
+  --spacing-section: 32px;
+  --spacing-page-margin: 16px;
+}
+
+body {
+  background-color: var(--color-light-surface);
+  color: var(--color-light-on-surface);
+  font-family: var(--font-body);
+  margin: 0;
+}
+
+h1, h2, h3, h4 { font-family: var(--font-display); }
+
+/* Mockup typography: font-weight + letter-spacing for text tokens */
+.text-display-lg-mobile { font-weight: 700; letter-spacing: -0.25px; }
+.text-headline-lg-mobile { font-weight: 700; letter-spacing: -0.2px; }
+.text-headline-md { font-weight: 700; letter-spacing: -0.1px; }
+.text-title-lg { font-weight: 600; }
+.text-title-md { font-weight: 600; }
+.text-body-md { letter-spacing: 0.1px; }
+.text-label-lg { font-weight: 600; letter-spacing: 0.1px; }
+.text-label-md { font-weight: 600; letter-spacing: 0.2px; }
+.text-label-sm { font-weight: 600; letter-spacing: 0.3px; }
+.text-mono-md { font-weight: 500; }
+
+.font-bricolage { font-family: "Bricolage Grotesque", sans-serif; }
+.font-instrument { font-family: "Instrument Sans", sans-serif; }
+.font-fira { font-family: "Fira Code", monospace; }

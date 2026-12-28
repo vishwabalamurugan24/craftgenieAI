@@ -9,11 +9,12 @@ import {
   ScrollView,
   Alert,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
 
 import Assistant from '../components/Assistant';
 import { TRANSLATIONS } from '../utils/translations';
+import { getAppLanguage } from '../utils/languageStore';
 import { BACKEND_URL } from '../utils/config';
 import { buildListingText } from '../utils/listingText';
 
@@ -24,35 +25,81 @@ type Option = {
   tags: string[];
 };
 
-export default function ReviewScreen({ navigation, route }: any) {
-  const t = route.params?.t || TRANSLATIONS.en;
-  const { photoUri, audioUri, suggestedPrice, language } = route.params || {};
+// Turn the audio URI into a real file for the web FormData.
+function audioFileFromBlob(blob: Blob): File {
+  const type = blob.type || 'audio/webm';
+  const ext = type.includes('wav')
+    ? 'wav'
+    : type.includes('ogg')
+      ? 'ogg'
+      : type.includes('mp4') || type.includes('m4a')
+        ? 'm4a'
+        : 'webm';
+  return new File([blob], `recording.${ext}`, { type });
+}
 
-  const [options, setOptions] = useState<Option[]>([]);
+function readableError(data: any, fallback: string): string {
+  if (typeof data?.detail === 'string') return data.detail;
+  if (Array.isArray(data?.detail) && data.detail.length > 0) {
+    return data.detail[0]?.msg || fallback;
+  }
+  return fallback;
+}
+
+export default function ReviewScreen({ navigation, route }: any) {
+  const lang = route.params?.language || getAppLanguage() || 'en';
+  const t = route.params?.t || (TRANSLATIONS as any)[lang] || TRANSLATIONS.en;
+  const isPreview = route.params?.preview === true;
+  const { photoUri, audioUri, suggestedPrice } = route.params || {};
+  const language = lang;
+
+  const [options, setOptions] = useState<Option[]>(
+    isPreview
+      ? [{
+          style: 'traditional',
+          en: 'Handwoven cotton scarf with a soft natural-dyed finish.',
+          hi: 'मुलायम प्राकृतिक रंग की फिनिश वाला हाथ से बुना सूती स्कार्फ।',
+          tags: ['handwoven', 'cotton'],
+        }]
+      : []
+  );
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [transcript, setTranscript] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
+  const [transcript, setTranscript] = useState(
+    isPreview ? 'A handwoven cotton scarf with a natural-dyed finish.' : ''
+  );
+  const [isLoading, setIsLoading] = useState(!isPreview);
   const [isSaving, setIsSaving] = useState(false);
+  const [aiError, setAiError] = useState('');
 
   useEffect(() => {
-    if (audioUri) {
+    if (isPreview) {
+      setIsLoading(false);
+    } else if (audioUri) {
       generateAIDescription();
     } else {
       setIsLoading(false);
     }
-  }, []);
+  }, [audioUri, isPreview]);
 
   const generateAIDescription = async () => {
     try {
       setIsLoading(true);
+      setAiError('');
 
-      // SpeakScreen records WAV audio.
       const formData = new FormData();
-      formData.append('file', {
-        uri: audioUri,
-        type: 'audio/wav',
-        name: 'recording.wav',
-      } as any);
+      if (Platform.OS === 'web') {
+        // On web the recorder gives a blob URL. Send the real file, not an object.
+        const audioResponse = await fetch(audioUri);
+        const audioBlob = await audioResponse.blob();
+        formData.append('file', audioFileFromBlob(audioBlob));
+      } else {
+        // SpeakScreen records WAV audio on the phone.
+        formData.append('file', {
+          uri: audioUri,
+          type: 'audio/wav',
+          name: 'recording.wav',
+        } as any);
+      }
       formData.append('language', language || 'auto');
       formData.append('craft_type', 'handloom_saree');
 
@@ -67,12 +114,17 @@ export default function ReviewScreen({ navigation, route }: any) {
       try {
         data = JSON.parse(responseText);
       } catch (e) {
-        Alert.alert('Backend Error', 'The server returned an invalid response.');
+        setAiError('The server sent an answer we could not read. Please try again.');
         return;
       }
 
       if (!response.ok) {
-        Alert.alert('AI Error', data.detail || 'Could not generate description.');
+        setAiError(
+          readableError(
+            data,
+            `Could not create the description. The server said: ${response.status}.`
+          )
+        );
         return;
       }
 
@@ -80,7 +132,9 @@ export default function ReviewScreen({ navigation, route }: any) {
       setOptions(Array.isArray(data.options) && data.options.length > 0 ? data.options : []);
       setSelectedIndex(0);
     } catch (error: any) {
-      Alert.alert('Network Error', 'Make sure your backend is running.');
+      setAiError(
+        `Could not reach the server. Check that the backend runs at ${BACKEND_URL}.`
+      );
     } finally {
       setIsLoading(false);
     }
@@ -90,6 +144,8 @@ export default function ReviewScreen({ navigation, route }: any) {
   const title = selected ? selected.en.trim().split(/\s+/).slice(0, 6).join(' ') : '';
 
   const saveListing = async (status: 'draft' | 'active') => {
+    if (isPreview) return;
+
     if (!selected) {
       Alert.alert('Error', 'Please choose a description first.');
       return;
@@ -131,20 +187,13 @@ export default function ReviewScreen({ navigation, route }: any) {
         return;
       }
 
-      const listingText = buildListingText({
+      navigation.navigate('Publish', {
+        photoUri,
         title,
-        description_en: selected.en,
-        description_hi: selected.hi,
-        price: suggestedPrice,
-        tags: selected.tags,
+        suggestedPrice,
+        priceRange: `₹${suggestedPrice}`,
+        description: selected.en,
       });
-      await Clipboard.setStringAsync(listingText);
-
-      Alert.alert(
-        '✅ Ready to sell',
-        'Your listing is saved and the text is copied. Paste it into eSARAS or Indiahandmade to sell there.',
-        [{ text: 'OK', onPress: () => navigation.navigate('Home') }]
-      );
     } catch (error) {
       console.error(error);
       Alert.alert('Network Error', 'Could not connect to the server.');
@@ -177,7 +226,11 @@ export default function ReviewScreen({ navigation, route }: any) {
           </View>
         ) : options.length === 0 ? (
           <View style={styles.loadingContainer}>
-            <Text style={styles.loadingText}>No description yet.</Text>
+            {aiError ? (
+              <Text style={styles.errorText}>{aiError}</Text>
+            ) : (
+              <Text style={styles.loadingText}>No description yet.</Text>
+            )}
             {audioUri ? (
               <TouchableOpacity onPress={generateAIDescription} style={styles.retryButton}>
                 <Text style={styles.retryText}>Try again</Text>
@@ -222,17 +275,17 @@ export default function ReviewScreen({ navigation, route }: any) {
 
       <View style={styles.footer}>
         <TouchableOpacity
-          style={[styles.draftButton, (isSaving || !selected) && styles.ctaDisabled]}
+          style={[styles.draftButton, (isPreview || isSaving || !selected) && styles.ctaDisabled]}
           onPress={() => saveListing('draft')}
-          disabled={isSaving || !selected}
+          disabled={isPreview || isSaving || !selected}
         >
           <Text style={styles.draftText}>{t.saveDraft}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.cta, (isSaving || !selected) && styles.ctaDisabled]}
+          style={[styles.cta, (isPreview || isSaving || !selected) && styles.ctaDisabled]}
           onPress={() => saveListing('active')}
-          disabled={isSaving || !selected}
+          disabled={isPreview || isSaving || !selected}
         >
           {isSaving ? (
             <ActivityIndicator color="#fff" />
@@ -258,6 +311,7 @@ const styles = StyleSheet.create({
   loadingContainer: { alignItems: 'center', marginTop: 40 },
   loadingText: { marginTop: 16, fontSize: 16, color: '#8B4513', textAlign: 'center', fontWeight: '600' },
   helper: { marginTop: 8, color: '#666', fontSize: 14, textAlign: 'center' },
+  errorText: { marginTop: 8, color: '#b3261e', fontSize: 16, fontWeight: '600', textAlign: 'center', lineHeight: 22 },
   retryButton: { marginTop: 16, paddingVertical: 12, paddingHorizontal: 24, backgroundColor: '#8B4513', borderRadius: 12 },
   retryText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   pickTitle: { fontSize: 18, fontWeight: '700', color: '#333', marginBottom: 12 },

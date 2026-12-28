@@ -9,6 +9,7 @@ const LANG_MAP: Record<string, string> = {
   te: 'te-IN',
   ml: 'ml-IN',
   bn: 'bn-IN',
+  mr: 'mr-IN',
   en: 'en-US',
 };
 

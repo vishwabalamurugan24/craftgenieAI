@@ -1,0 +1,110 @@
+import type { DescriptionOption } from './draft'
+
+export const BACKEND_URL =
+  (import.meta.env.VITE_BACKEND_URL as string | undefined)?.replace(/\/$/, '') ||
+  'http://127.0.0.1:8000'
+
+export class ApiError extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`${BACKEND_URL}${path}`, init)
+  } catch {
+    throw new ApiError('Could not reach the server. Check your internet connection.', 0)
+  }
+  const text = await res.text()
+  let body: any = null
+  try {
+    body = text ? JSON.parse(text) : null
+  } catch {
+    body = text
+  }
+  if (!res.ok) {
+    const detail =
+      (body && typeof body === 'object' && (body.detail || body.message)) ||
+      (typeof body === 'string' && body) ||
+      `Request failed (${res.status})`
+    throw new ApiError(String(detail), res.status)
+  }
+  return body as T
+}
+
+export type Listing = {
+  id: string
+  title: string
+  description_en?: string
+  description_hi?: string
+  price: number
+  image_url?: string
+  status?: 'active' | 'draft'
+  tags?: string[]
+  created_at?: string
+  artisan_name?: string
+  artisan?: string
+  location?: string
+}
+
+export function getListings(): Promise<Listing[]> {
+  return request<{ listings: Listing[] }>('/api/listings/all').then((r) => r.listings || [])
+}
+
+export function getDrafts(): Promise<Listing[]> {
+  return request<{ listings: Listing[] }>('/api/listings/drafts').then((r) => r.listings || [])
+}
+
+export function suggestPrice(material_cost: number, hours_worked: number, craft_type = 'other') {
+  return request<{ suggested_price?: number; price_range?: string; [k: string]: unknown }>(
+    '/api/pricing/suggest',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ material_cost, hours_worked, craft_type }),
+    },
+  )
+}
+
+export function cleanImage(image_base64: string) {
+  return request<{ cleaned_image: string }>('/api/images/clean', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image_base64 }),
+  })
+}
+
+export function toDescription(file: Blob, filename = 'recording.webm', language = 'auto', craftType = 'other') {
+  const form = new FormData()
+  form.append('file', file, filename)
+  form.append('language', language)
+  form.append('craft_type', craftType)
+  return request<{
+    transcript: string
+    detected_language: string
+    description_en: string
+    description_hi: string
+    tags: string[]
+    options: DescriptionOption[]
+  }>('/api/voice/to-description', { method: 'POST', body: form })
+}
+
+export function createListing(payload: {
+  title: string
+  description_en: string
+  description_hi?: string
+  price: number
+  image_base64: string
+  tags?: string[]
+  status?: 'draft' | 'active'
+}) {
+  return request<{ status: string; listing: Listing }>('/api/listings/create', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}

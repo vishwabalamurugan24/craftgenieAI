@@ -15,6 +15,7 @@ export default function VoiceGuide({ text, language }: { text: string, language:
       te: 'te-IN',
       ml: 'ml-IN',
       bn: 'bn-IN',
+      mr: 'mr-IN',
       en: 'en-US'
     };
 

@@ -1,22 +1,7 @@
-# secrets
-.env
-.env.*.local
-
-# python
-__pycache__/
-*.pyc
-.venv/
-venv/
-.pytest_cache/
-
-# node / expo
 node_modules/
-.expo/
-dist/
-web-build/
-
-# tooling / local state
-.freebuff/
-.github/modernize/
-*.tsbuildinfo
-.DS_Store
+.env
+.env.*
+*.log
+.tmp_*
+temporal/
+mobile/.expo/

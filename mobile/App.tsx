@@ -1,33 +1,94 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { Text, TextInput } from 'react-native';
 
-import LoginScreen from './screens/LoginScreen';
+// Default body font for all text inputs and labels.
+(Text as any).defaultProps = (Text as any).defaultProps || {};
+(Text as any).defaultProps.style = { fontFamily: 'Lato_400Regular' };
+(TextInput as any).defaultProps = (TextInput as any).defaultProps || {};
+(TextInput as any).defaultProps.style = { fontFamily: 'Lato_400Regular' };
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useFonts } from '@expo-google-fonts/cormorant';
+import {
+  Cormorant_700Bold,
+} from '@expo-google-fonts/cormorant';
+import {
+  Lato_400Regular,
+  Lato_700Bold,
+} from '@expo-google-fonts/lato';
+import { useFonts as useLatoFonts } from '@expo-google-fonts/lato';
+
+import WelcomeScreen from './screens/WelcomeScreen';
+import LanguageScreen from './screens/LanguageScreen';
+import AuthScreen from './screens/AuthScreen';
 import ProfileSetupScreen from './screens/ProfileSetupScreen';
 import HomeScreen from './screens/HomeScreen';
 import SnapScreen from './screens/SnapScreen';
 import SpeakScreen from './screens/SpeakScreen';
 import PriceScreen from './screens/PriceScreen';
 import ReviewScreen from './screens/ReviewScreen';
+import PublishScreen from './screens/PublishScreen';
 import MarketplaceScreen from './screens/MarketplaceScreen';
+import ProductDetailScreen from './screens/ProductDetailScreen';
+import BuyerAuthScreen from './screens/BuyerAuthScreen';
+import CheckoutScreen from './screens/CheckoutScreen';
+import ShoppingCartScreen from './screens/ShoppingCartScreen';
+import OrdersTrackingScreen from './screens/OrdersTrackingScreen';
+import ProfileScreen from './screens/ProfileScreen';
 import MyProductsScreen from './screens/MyProductsScreen';
+import ScreenPreviewScreen from './screens/ScreenPreviewScreen';
 
 const Stack = createNativeStackNavigator();
+const screenPreviewEnabled = process.env.EXPO_PUBLIC_SCREEN_PREVIEW === 'true';
 
 export default function App() {
+  const [cormorantLoaded] = useFonts({
+    Cormorant_700Bold,
+  });
+  const [latoLoaded] = useLatoFonts({
+    Lato_400Regular,
+    Lato_700Bold,
+  });
+
+  if (!cormorantLoaded || !latoLoaded) {
+    return null;
+  }
+
   return (
     <NavigationContainer>
-      <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="Login" component={LoginScreen} />
-        <Stack.Screen name="ProfileSetup" component={ProfileSetupScreen} />
-        <Stack.Screen name="Home" component={HomeScreen} />
-        <Stack.Screen name="Snap" component={SnapScreen} />
-        <Stack.Screen name="Speak" component={SpeakScreen} />
-        <Stack.Screen name="Price" component={PriceScreen} />
-        <Stack.Screen name="Review" component={ReviewScreen} />
-        <Stack.Screen name="Marketplace" component={MarketplaceScreen} />
-        <Stack.Screen name="MyProducts" component={MyProductsScreen} />
-      </Stack.Navigator>
-    </NavigationContainer>
+      <Stack.Navigator
+                  initialRouteName="Language"
+        screenOptions={({ route }) => ({
+          headerShown: screenPreviewEnabled
+            && (route.name === 'ScreenPreview' || (route.params as any)?.preview === true),
+        })}
+      >
+          <Stack.Screen name="Welcome" component={WelcomeScreen} />
+          <Stack.Screen name="Language" component={LanguageScreen} />
+          <Stack.Screen name="Auth" component={AuthScreen} />
+          <Stack.Screen name="ProfileSetup" component={ProfileSetupScreen} />
+          <Stack.Screen name="Home" component={HomeScreen} />
+          <Stack.Screen name="Snap" component={SnapScreen} />
+          <Stack.Screen name="Speak" component={SpeakScreen} />
+          <Stack.Screen name="Price" component={PriceScreen} />
+          <Stack.Screen name="Review" component={ReviewScreen} />
+          <Stack.Screen name="Publish" component={PublishScreen} />
+          <Stack.Screen name="Marketplace" component={MarketplaceScreen} />
+          <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
+          <Stack.Screen name="BuyerAuth" component={BuyerAuthScreen} />
+          <Stack.Screen name="ShoppingCart" component={ShoppingCartScreen} />
+          <Stack.Screen name="Checkout" component={CheckoutScreen} />
+          <Stack.Screen name="OrdersTracking" component={OrdersTrackingScreen} />
+          <Stack.Screen name="Profile" component={ProfileScreen} />
+          <Stack.Screen name="MyProducts" component={MyProductsScreen} />
+          {screenPreviewEnabled && (
+            <Stack.Screen
+              name="ScreenPreview"
+              component={ScreenPreviewScreen}
+              options={{ title: 'Preview screens' }}
+            />
+          )}
+        </Stack.Navigator>
+      </NavigationContainer>
   );
 }

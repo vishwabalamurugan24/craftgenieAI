@@ -10,14 +10,18 @@ import {
 } from 'react-native';
 import { useAudioRecorder, AudioModule, setAudioModeAsync } from 'expo-audio';
 import { TRANSLATIONS } from '../utils/translations';
+import { getAppLanguage } from '../utils/languageStore';
 
 export default function SpeakScreen({ navigation, route }: any) {
-  const t = route.params?.t || TRANSLATIONS.en;
+  const lang = route.params?.language || getAppLanguage() || 'en';
+  const t = route.params?.t || (TRANSLATIONS as any)[lang] || TRANSLATIONS.en;
+  const isPreview = route.params?.preview === true;
   const [isRecording, setIsRecording] = useState(false);
   const [hasRecorded, setHasRecorded] = useState(false);
   const [recordedUri, setRecordedUri] = useState<string | null>(null);
   
-  const { photoUri, language } = route.params || {};
+  const { photoUri } = route.params || {};
+  const language = lang;
   
   // FORCED WAV FORMAT FOR GROQ
     // FORCED WAV FORMAT FOR GROQ (Cast to any to bypass strict TypeScript warnings)
@@ -84,12 +88,19 @@ export default function SpeakScreen({ navigation, route }: any) {
         <TouchableOpacity
           style={[styles.recordButton, isRecording && styles.recordButtonActive]}
           onPress={isRecording ? stopRecording : startRecording}
+          disabled={isPreview}
         >
           <View style={isRecording ? styles.stopIcon : styles.micIcon} />
         </TouchableOpacity>
         
         <Text style={styles.statusText}>
-          {isRecording ? t.listening : hasRecorded ? t.recorded : t.tapToSpeak}
+          {isPreview
+            ? 'Recording is disabled in this preview.'
+            : isRecording
+              ? t.listening
+              : hasRecorded
+                ? t.recorded
+                : t.tapToSpeak}
         </Text>
       </View>
 

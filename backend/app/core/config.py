@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     # Comma-separated list. Use "*" only for local testing.
     cors_origins_raw: str = "*"
-    vision_model: str = "meta-llama/llama-4-scout-17b-16e-instruct"
+    vision_model: str = "qwen/qwen3.8-27b"
 
     @property
     def cors_origins(self) -> list[str]:

@@ -45,6 +45,16 @@ cp .env.example .env         # then fill in the values
 npx expo start               # scan the QR code with Expo Go
 ```
 
+For a local screen gallery with mock data (no sign-in or backend writes), use PowerShell from `mobile/`:
+
+```powershell
+$env:EXPO_PUBLIC_SCREEN_PREVIEW = "true"
+npx expo export --platform web
+python -m http.server 8082 --bind 127.0.0.1 --directory dist
+```
+
+Open `http://localhost:8082`. Leave the preview variable unset for normal app builds.
+
 Typecheck:
 
 ```bash
