@@ -38,7 +38,7 @@ const LANGUAGES: Language[] = [
   { code: 'TN', native: 'தமிழ்', english: 'Tamil', sample: 'CraftGenie-க்கு நல்வரவு' },
   { code: 'AP', native: 'తెలుగు', english: 'Telugu', sample: 'CraftGenie కి స్వాగతం' },
   { code: 'WB', native: 'বাংলা', english: 'Bengali', sample: 'CraftGenie-তে স্বাগতম' },
-  { code: 'MH', native: 'मराठी', english: 'Marathi', sample: 'CraftGenie मध्ये आपले स्वागत आहे' },
+  { code: 'KL', native: 'മലയാളം', english: 'Malayalam', sample: 'CraftGenie-ലേക്ക് സ്വാഗതം' },
   { code: 'EN', native: 'English', english: 'English', sample: 'Welcome to CraftGenie' },
 ];
 
@@ -47,7 +47,7 @@ export default function LanguageScreen({ navigation }: any) {
   const [sample, setSample] = useState(LANGUAGES[0].sample);
 
   const codeToLang = (code: string) =>
-    code === 'IN' ? 'hi' : code === 'TN' ? 'ta' : code === 'AP' ? 'te' : code === 'WB' ? 'bn' : code === 'MH' ? 'mr' : 'en';
+    code === 'IN' ? 'hi' : code === 'TN' ? 'ta' : code === 'AP' ? 'te' : code === 'WB' ? 'bn' : code === 'KL' ? 'ml' : 'en';
 
   useEffect(() => {
     setAppLanguage(codeToLang(LANGUAGES[0].code));

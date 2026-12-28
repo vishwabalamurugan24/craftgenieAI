@@ -1,29 +1,26 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { clearDraft, getDraft } from '../lib/draft'
+import { clearDraft, compressPhoto, getDraft } from '../lib/draft'
 import { formatRupees } from '../lib/cart'
-import { ApiError, createListing } from '../lib/api'
+import { useT } from '../lib/i18n'
+import { speakText } from '../lib/language'
+import { ApiError, createListing, updateListing } from '../lib/api'
 
 function speakHelp() {
-  if (!('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const utter = new SpeechSynthesisUtterance(
-    'Your craft is listed. Tap Copy to copy the photo text for eSARAS and Indiahandmade. Tap Share to send it on WhatsApp. Then tap Publish Listing Now to see your listings.',
-  )
-  utter.lang = 'en-IN'
-  utter.rate = 0.95
-  window.speechSynthesis.speak(utter)
+  speakText('Your craft is listed. Tap Copy to copy the photo text for eSARAS and Indiahandmade. Tap Share to send it on WhatsApp. Then tap Publish Listing Now to see your listings.')
 }
 
 export default function Publish() {
   const navigate = useNavigate()
+  const t = useT()
   const draft = getDraft()
   const [copied, setCopied] = useState(false)
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const title = draft.title || 'Your Craft'
+  const listingId = draft.listingId
+  const title = draft.title || t('Your Craft')
   const description = draft.cleanedDescription || ''
   const price = Number(draft.price) || 0
   const chosen = (draft.options || [])[typeof draft.selectedIndex === 'number' ? draft.selectedIndex : 0]
@@ -32,32 +29,57 @@ export default function Publish() {
     setError('')
     const photo = draft.photo || ''
     if (!photo) {
-      setError('No photo found. Go back and take a photo first.')
+      setError(t('No photo found. Go back and take a photo first.'))
       return
     }
     if (!description) {
-      setError('No description found. Go back and review first.')
+      setError(t('No description found. Go back and review first.'))
       return
     }
     if (!(price > 0)) {
-      setError('No price found. Go back and set a price.')
+      setError(t('No price found. Go back and set a price.'))
       return
     }
     setSaving(true)
     try {
-      await createListing({
-        title,
-        description_en: description,
-        description_hi: chosen?.hi || '',
-        price,
-        image_base64: photo,
-        tags: chosen?.tags || [],
-        status: 'active',
-      })
+      let imageBase64 = photo
+      if (photo && !photo.startsWith('data:')) {
+        // Restored listing: photo is a URL; fetch and convert to base64.
+        const res = await fetch(photo)
+        const blob = await res.blob()
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result))
+          reader.onerror = () => reject(new Error('Could not read the photo.'))
+          reader.readAsDataURL(blob)
+        })
+        imageBase64 = await compressPhoto(dataUrl)
+      }
+      if (listingId) {
+        await updateListing(listingId, {
+          title,
+          description_en: description,
+          description_hi: chosen?.hi || '',
+          price,
+          image_base64: imageBase64.startsWith('data:') ? imageBase64 : undefined,
+          tags: chosen?.tags || [],
+          status: 'active',
+        })
+      } else {
+        await createListing({
+          title,
+          description_en: description,
+          description_hi: chosen?.hi || '',
+          price,
+          image_base64: imageBase64,
+          tags: chosen?.tags || [],
+          status: 'active',
+        })
+      }
       clearDraft()
       navigate('/my-products')
     } catch (e: any) {
-      setError(e instanceof ApiError ? e.message : e?.message || 'Could not publish the listing.')
+      setError(e instanceof ApiError ? e.message : e?.message || t('Could not publish the listing.'))
     } finally {
       setSaving(false)
     }
@@ -66,7 +88,7 @@ export default function Publish() {
     title,
     price > 0 ? `Price: ${formatRupees(price)}` : '',
     description,
-    'Listed on CraftGenie',
+    t('Listed on CraftGenie'),
   ]
     .filter(Boolean)
     .join('\n')
@@ -87,7 +109,7 @@ export default function Publish() {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
-      setNotice('Could not copy. Please select the text and copy it by hand.')
+      setNotice(t('Could not copy. Please select the text and copy it by hand.'))
     }
   }
 
@@ -112,22 +134,22 @@ export default function Publish() {
             <button
               type="button"
               onClick={() => navigate('/review')}
-              aria-label="Back to Review"
+              aria-label={t('Back to Review')}
               className="w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
             </button>
-            <span className="font-label text-label-lg text-light-on-surface">Step 5 of 5 • PUBLISH</span>
+            <span className="font-label text-label-lg text-light-on-surface">{t('Step 5 of 5 • PUBLISH')}</span>
             <button
               type="button"
               onClick={speakHelp}
               className="min-h-[36px] px-gutter-md rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm shadow-sm inline-flex items-center gap-gutter-xs"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">volume_up</span>
-              <span className="font-label text-label-sm">Help</span>
+              <span className="font-label text-label-sm">{t('Help')}</span>
             </button>
           </div>
-          <div className="grid grid-cols-5 gap-gutter-xs" aria-label="Step progress">
+          <div className="grid grid-cols-5 gap-gutter-xs" aria-label={t("Step progress")}>
             <div className="h-1.5 rounded-full bg-light-primary" />
             <div className="h-1.5 rounded-full bg-light-primary" />
             <div className="h-1.5 rounded-full bg-light-primary" />
@@ -139,10 +161,10 @@ export default function Publish() {
         <main className="px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs">
             <h1 className="font-headline text-headline-lg-mobile text-light-on-surface">
-              Ready to Publish!
+              {t('Ready to Publish!')}
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Check your final product card before sharing to eSARAS, Indiahandmade, and WhatsApp.
+              {t('Check your final product card before sharing to eSARAS, Indiahandmade, and WhatsApp.')}
             </p>
           </div>
 
@@ -168,14 +190,14 @@ export default function Publish() {
           </article>
 
           <section className="bg-light-surface-container-low border border-light-outline-variant/50 rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
-            <h2 className="font-title text-title-md text-light-on-surface">Where to Share</h2>
+            <h2 className="font-title text-title-md text-light-on-surface">{t('Where to Share')}</h2>
             <div className="flex flex-col gap-gutter-sm">
               <div className="flex items-center justify-between bg-light-surface-container-lowest border border-light-outline-variant/50 rounded-lg p-gutter-md shadow-sm gap-gutter-sm">
                 <div className="flex items-center gap-gutter-sm min-w-0">
                   <span className="material-symbols-outlined text-light-tertiary text-[22px]" aria-hidden="true">verified</span>
                   <div className="min-w-0">
-                    <p className="font-title text-title-md text-light-on-surface">eSARAS &amp; Indiahandmade</p>
-                    <p className="font-body text-body-md text-light-on-surface-variant">Copy photo &amp; text in 1 tap</p>
+                    <p className="font-title text-title-md text-light-on-surface">{t('eSARAS & Indiahandmade')}</p>
+                    <p className="font-body text-body-md text-light-on-surface-variant">{t('Copy photo & text in 1 tap')}</p>
                   </div>
                 </div>
                 <button
@@ -183,7 +205,7 @@ export default function Publish() {
                   onClick={copyDetails}
                   className="min-h-[36px] px-gutter-md rounded-full bg-light-primary/10 text-light-primary font-label text-label-md shrink-0"
                 >
-                  {copied ? 'Copied!' : 'Copy'}
+                  {copied ? t('Copied!') : t('Copy')}
                 </button>
               </div>
 
@@ -191,8 +213,8 @@ export default function Publish() {
                 <div className="flex items-center gap-gutter-sm min-w-0">
                   <span className="material-symbols-outlined text-success text-[22px]" aria-hidden="true">share</span>
                   <div className="min-w-0">
-                    <p className="font-title text-title-md text-light-on-surface">WhatsApp Catalog</p>
-                    <p className="font-body text-body-md text-light-on-surface-variant">Send directly to buyers &amp; SHG</p>
+                    <p className="font-title text-title-md text-light-on-surface">{t('WhatsApp Catalog')}</p>
+                    <p className="font-body text-body-md text-light-on-surface-variant">{t('Send directly to buyers & SHG')}</p>
                   </div>
                 </div>
                 <button
@@ -200,7 +222,7 @@ export default function Publish() {
                   onClick={shareWhatsApp}
                   className="min-h-[36px] px-gutter-md rounded-full bg-success-container text-on-success-container font-label text-label-md shrink-0"
                 >
-                  Share
+                  {t('Share')}
                 </button>
               </div>
             </div>
@@ -218,7 +240,7 @@ export default function Publish() {
           className="w-full min-h-[52px] px-gutter-xl py-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_8px_20px_-4px_rgba(0,84,84,0.35)] inline-flex items-center justify-center gap-gutter-sm hover:bg-light-primary-container disabled:opacity-50"
         >
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">publish</span>
-          <span className="font-label text-label-lg">{saving ? 'Publishing…' : 'Publish Listing Now'}</span>
+          <span className="font-label text-label-lg">{saving ? t('Publishing…') : t('Publish Listing Now')}</span>
         </button>
       </footer>
     </div>

@@ -1,8 +1,13 @@
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import { useT } from '../lib/i18n'
+import { getLangNative } from '../lib/language'
+
+import BottomNav from '../components/BottomNav.tsx'
 
 export default function Profile() {
   const navigate = useNavigate()
+  const t = useT()
   const { user, profile, signOut } = useAuth()
   const name = profile?.name || user?.email?.split('@')[0] || 'Guest'
   const initials = name
@@ -28,9 +33,9 @@ export default function Profile() {
         <div className="flex items-center gap-gutter-sm">
           <Link to="/" className="min-h-[36px] px-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm text-light-on-surface font-label text-label-md inline-flex items-center gap-gutter-xs hover:bg-light-surface-container-low transition-colors">
             <span className="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">translate</span>
-            <span>हिन्दी</span>
+            <span>{getLangNative()}</span>
           </Link>
-          <Link to="/cart" aria-label="Shopping cart" className="w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm text-light-on-surface inline-flex items-center justify-center relative hover:bg-light-surface-container-low transition-colors">
+          <Link to="/cart" aria-label={t("Shopping cart")} className="w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm text-light-on-surface inline-flex items-center justify-center relative hover:bg-light-surface-container-low transition-colors">
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_bag</span>
           </Link>
         </div>
@@ -43,7 +48,7 @@ export default function Profile() {
           </div>
           <div className="flex-1 flex flex-col gap-gutter-xs">
             <h1 className="font-headline text-headline-md text-light-on-surface tracking-tight">{name}</h1>
-            <p className="font-body text-body-md text-light-on-surface-variant">{profile?.village || 'Bhuj, Gujarat'} • {profile?.craft_type || 'Artisan'}</p>
+            <p className="font-body text-body-md text-light-on-surface-variant">{profile?.village || 'Bhuj, Gujarat'} • {profile?.craft_type || t('Artisan')}</p>
             {phone && <span className="font-mono text-mono-md text-light-primary tabular-nums">{phone}</span>}
           </div>
         </section>
@@ -55,8 +60,8 @@ export default function Profile() {
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">inventory_2</span>
               </div>
               <div>
-                <p className="font-title text-title-md text-light-on-surface">My Products</p>
-                <p className="font-body text-body-md text-light-on-surface-variant">Manage your listings</p>
+                <p className="font-title text-title-md text-light-on-surface">{t('My Products')}</p>
+                <p className="font-body text-body-md text-light-on-surface-variant">{t('Manage your listings')}</p>
               </div>
             </div>
             <span className="material-symbols-outlined text-light-on-surface-variant text-[20px]" aria-hidden="true">chevron_right</span>
@@ -69,7 +74,7 @@ export default function Profile() {
               </div>
               <div>
                 <p className="font-title text-title-md text-light-on-surface">Orders</p>
-                <p className="font-body text-body-md text-light-on-surface-variant">Track shipments</p>
+                <p className="font-body text-body-md text-light-on-surface-variant">{t('Track shipments')}</p>
               </div>
             </div>
             <span className="material-symbols-outlined text-light-on-surface-variant text-[20px]" aria-hidden="true">chevron_right</span>
@@ -81,8 +86,8 @@ export default function Profile() {
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
               </div>
               <div>
-                <p className="font-title text-title-md text-light-on-surface">Craft Store</p>
-                <p className="font-body text-body-md text-light-on-surface-variant">Browse handmade crafts</p>
+                <p className="font-title text-title-md text-light-on-surface">{t('Craft Store')}</p>
+                <p className="font-body text-body-md text-light-on-surface-variant">{t('Browse handmade crafts')}</p>
               </div>
             </div>
             <span className="material-symbols-outlined text-light-on-surface-variant text-[20px]" aria-hidden="true">chevron_right</span>
@@ -94,8 +99,8 @@ export default function Profile() {
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">translate</span>
               </div>
               <div>
-                <p className="font-title text-title-md text-light-on-surface">App Language</p>
-                <p className="font-body text-body-md text-light-on-surface-variant">हिन्दी (Hindi) • Voice enabled</p>
+                <p className="font-title text-title-md text-light-on-surface">{t('App Language')}</p>
+                <p className="font-body text-body-md text-light-on-surface-variant">{getLangNative()} • {t('Voice enabled')}</p>
               </div>
             </div>
             <span className="material-symbols-outlined text-light-on-surface-variant text-[20px]" aria-hidden="true">chevron_right</span>
@@ -111,7 +116,7 @@ export default function Profile() {
                 <p className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">IHM-GJ-88412</p>
               </div>
             </div>
-            <span className="font-label text-label-sm bg-success-container text-on-success-container px-gutter-sm py-gutter-xs rounded-full">Verified</span>
+            <span className="font-label text-label-sm bg-success-container text-on-success-container px-gutter-sm py-gutter-xs rounded-full">{t('Verified')}</span>
           </div>
 
           <button type="button" className="w-full p-gutter-lg flex items-center justify-between text-left hover:bg-light-surface-container-low transition-colors">
@@ -120,8 +125,8 @@ export default function Profile() {
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">support_agent</span>
               </div>
               <div>
-                <p className="font-title text-title-md text-light-on-surface">Voice Help from Genie</p>
-                <p className="font-body text-body-md text-light-on-surface-variant">Guided walkthrough in your language</p>
+                <p className="font-title text-title-md text-light-on-surface">{t('Voice Help from Genie')}</p>
+                <p className="font-body text-body-md text-light-on-surface-variant">{t('Guided walkthrough in your language')}</p>
               </div>
             </div>
             <span className="material-symbols-outlined text-light-on-surface-variant text-[20px]" aria-hidden="true">volume_up</span>
@@ -135,7 +140,7 @@ export default function Profile() {
             className="min-h-[48px] w-full rounded-full bg-light-error-container text-light-on-error-container font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm shadow-sm hover:opacity-90 transition-opacity"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
-            <span>Sign Out</span>
+            <span>{t('Sign Out')}</span>
           </button>
         ) : (
           <button
@@ -144,7 +149,7 @@ export default function Profile() {
             className="min-h-[48px] w-full rounded-full bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm shadow-sm hover:bg-light-primary-container transition-colors"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
-            <span>Login or Sign Up</span>
+            <span>{t('Login or Sign Up')}</span>
           </button>
         )}
       </main>
@@ -154,27 +159,3 @@ export default function Profile() {
   )
 }
 
-function BottomNav({ active }: { active: string }) {
-  const items = [
-    { key: 'home', icon: 'home', label: 'Home', to: '/home' },
-    { key: 'listings', icon: 'inventory_2', label: 'Listings', to: '/my-products' },
-    { key: 'market', icon: 'storefront', label: 'Market', to: '/marketplace' },
-    { key: 'orders', icon: 'local_shipping', label: 'Orders', to: '/orders' },
-    { key: 'profile', icon: 'person', label: 'Profile', to: '/profile' },
-  ]
-  return (
-    <nav aria-label="Primary navigation" className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-30 bg-light-surface-container-lowest/95 backdrop-blur-md border-t border-light-outline-variant/50 shadow-[0_-6px_20px_rgba(0,0,0,0.05)] px-gutter-sm py-gutter-xs grid grid-cols-5">
-      {items.map((it) => {
-        const isActive = it.key === active
-        return (
-          <Link key={it.key} to={it.to} className={`min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs ${isActive ? 'text-light-primary' : 'text-light-on-surface-variant hover:text-light-primary'} transition-colors`}>
-            <span className={`px-gutter-md py-0.5 rounded-full inline-flex items-center justify-center ${isActive ? 'bg-light-primary/10' : ''}`}>
-              <span className="material-symbols-outlined text-[22px]" style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined} aria-hidden="true">{it.icon}</span>
-            </span>
-            <span className={`font-label text-label-sm ${isActive ? 'font-semibold' : ''}`}>{it.label}</span>
-          </Link>
-        )
-      })}
-    </nav>
-  )
-}

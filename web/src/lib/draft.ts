@@ -6,6 +6,7 @@ export type DescriptionOption = {
 }
 
 export type Draft = {
+  listingId?: string
   photo?: string
   transcript?: string
   language?: string
@@ -17,6 +18,37 @@ export type Draft = {
 }
 
 const KEY = 'craftgenie_draft_v1'
+
+// Compress a data-URL photo to a smaller JPEG so it fits in sessionStorage.
+export async function compressPhoto(dataUrl: string, maxDim = 1024, quality = 0.72): Promise<string> {
+  if (!dataUrl || !dataUrl.startsWith('data:image/')) return dataUrl
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => {
+      try {
+        let w = img.naturalWidth || img.width
+        let h = img.naturalHeight || img.height
+        if (w > maxDim || h > maxDim) {
+          const scale = maxDim / Math.max(w, h)
+          w = Math.round(w * scale)
+          h = Math.round(h * scale)
+        }
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) { resolve(dataUrl); return }
+        ctx.drawImage(img, 0, 0, w, h)
+        const out = canvas.toDataURL('image/jpeg', quality)
+        resolve(out.length < dataUrl.length ? out : dataUrl)
+      } catch {
+        resolve(dataUrl)
+      }
+    }
+    img.onerror = () => resolve(dataUrl)
+    img.src = dataUrl
+  })
+}
 
 export function getDraft(): Draft {
   try {
@@ -32,7 +64,13 @@ export function setDraft(patch: Partial<Draft>) {
   try {
     sessionStorage.setItem(KEY, JSON.stringify(next))
   } catch {
-    // Photo may be too large for storage; keep in memory is not needed for navigation.
+    // If quota exceeded, drop the photo and retry so other fields survive.
+    try {
+      const withoutPhoto = { ...next, photo: undefined }
+      sessionStorage.setItem(KEY, JSON.stringify(withoutPhoto))
+    } catch {
+      // ignore
+    }
   }
   return next
 }

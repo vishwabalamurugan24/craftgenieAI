@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     groq_api_key: str
     # Replicate is no longer used by the code. Keep it optional for old setups.
     replicate_api_token: str = ""
+    # Sarvam AI (optional). When set, TTS uses Sarvam's human-like voice.
+    sarvam_api_key: str = ""
     environment: str = "development"
     # Comma-separated list. Use "*" only for local testing.
     cors_origins_raw: str = "*"

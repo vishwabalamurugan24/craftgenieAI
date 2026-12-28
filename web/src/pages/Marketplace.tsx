@@ -1,15 +1,51 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getListings, type Listing } from '../lib/api'
+import { getListings, type Listing, askGuide, toGuideProduct } from '../lib/api'
 import { formatRupees, useCart } from '../lib/cart'
+import { useT, useLang } from '../lib/i18n'
+import { getLangNative } from '../lib/language'
+import { speakText } from '../lib/language'
+import { getRole } from '../lib/role'
+
+import BottomNav from '../components/BottomNav.tsx'
 
 export default function Marketplace() {
   const [listings, setListings] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
+  const [aiQuery, setAiQuery] = useState('')
+  const [aiAnswer, setAiAnswer] = useState('')
+  const [aiBusy, setAiBusy] = useState(false)
+  const { lang } = useLang()
   const cart = useCart()
   const cartCount = cart.reduce((s, i) => s + i.quantity, 0)
+  const t = useT()
+
+  useEffect(() => {
+    if (getRole() === 'buyer') {
+      const q = t('What product are you looking for?')
+      setAiAnswer(q)
+      speakText(q)
+    }
+  }, [t])
+
+  const askProduct = async () => {
+    const q = aiQuery.trim()
+    if (!q || aiBusy) return
+    setAiBusy(true)
+    try {
+      const match = listings.find((p) => (p.title || '').toLowerCase().includes(q.toLowerCase()))
+      const product = match ? toGuideProduct(match) : undefined
+      const res = await askGuide(q, '/marketplace', lang, 'buyer', product)
+      setAiAnswer(res.answer)
+      speakText(res.answer)
+    } catch (e: any) {
+      setAiAnswer(e?.message || 'Could not answer.')
+    } finally {
+      setAiBusy(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -18,7 +54,7 @@ export default function Marketplace() {
         if (active) setListings(list)
       })
       .catch((e) => {
-        if (active) setError(e.message || 'Could not load the store.')
+        if (active) setError(e.message || t('Could not load the store.'))
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -46,9 +82,9 @@ export default function Marketplace() {
         <div className="flex items-center gap-gutter-sm">
           <Link to="/" className="min-h-[36px] px-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm text-light-on-surface font-label text-label-md inline-flex items-center gap-gutter-xs">
             <span className="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">translate</span>
-            <span>हिन्दी</span>
+            <span>{getLangNative()}</span>
           </Link>
-          <Link to="/cart" aria-label="Shopping cart" className="w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm text-light-on-surface inline-flex items-center justify-center relative">
+          <Link to="/cart" aria-label={t("Shopping cart")} className="w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm text-light-on-surface inline-flex items-center justify-center relative">
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_bag</span>
             {cartCount > 0 && (
               <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm inline-flex items-center justify-center tabular-nums shadow-sm">{cartCount}</span>
@@ -59,8 +95,8 @@ export default function Marketplace() {
 
       <main className="flex-1 px-page-margin pt-gutter-lg pb-24 flex flex-col gap-gutter-lg">
         <div className="flex flex-col gap-gutter-xs">
-          <h1 className="font-headline text-headline-lg-mobile text-light-on-surface">Artisan Marketplace</h1>
-          <p className="font-body text-body-md text-light-on-surface-variant">Direct from verified rural weavers &amp; craft guilds.</p>
+          <h1 className="font-headline text-headline-lg-mobile text-light-on-surface">{t('Artisan Marketplace')}</h1>
+          <p className="font-body text-body-md text-light-on-surface-variant">{t('Direct from verified rural weavers & craft guilds.')}</p>
         </div>
 
         <div className="relative flex items-center">
@@ -69,27 +105,55 @@ export default function Marketplace() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search pottery, handloom, brass..."
-            aria-label="Search marketplace"
+            placeholder={t('Search pottery, handloom, brass...')}
+            aria-label={t('Search marketplace')}
             className="w-full min-h-[48px] pl-11 pr-gutter-lg rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-[0_4px_14px_-4px_rgba(0,0,0,0.05)] text-light-on-surface font-body text-body-md placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary"
           />
         </div>
 
         <div className="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs">
-          <button type="button" className="min-h-10 px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md shadow-sm shrink-0">All Crafts</button>
-          <button type="button" className="min-h-10 px-gutter-lg rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 text-light-on-surface font-label text-label-md shrink-0">Handloom</button>
-          <button type="button" className="min-h-10 px-gutter-lg rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 text-light-on-surface font-label text-label-md shrink-0">Pottery</button>
-          <button type="button" className="min-h-10 px-gutter-lg rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 text-light-on-surface font-label text-label-md shrink-0">Brassware</button>
-          <button type="button" className="min-h-10 px-gutter-lg rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 text-light-on-surface font-label text-label-md shrink-0">Bamboo</button>
+          <button type="button" className="min-h-10 px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md shadow-sm shrink-0">{t('All Crafts')}</button>
+          <button type="button" className="min-h-10 px-gutter-lg rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 text-light-on-surface font-label text-label-md shrink-0">{t('Handloom')}</button>
+          <button type="button" className="min-h-10 px-gutter-lg rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 text-light-on-surface font-label text-label-md shrink-0">{t('Pottery')}</button>
+          <button type="button" className="min-h-10 px-gutter-lg rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 text-light-on-surface font-label text-label-md shrink-0">{t('Brassware')}</button>
+          <button type="button" className="min-h-10 px-gutter-lg rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 text-light-on-surface font-label text-label-md shrink-0">{t('Bamboo')}</button>
         </div>
+
+        {getRole() === 'buyer' && (
+          <section className="bg-light-surface-container-lowest border border-light-outline-variant/50 rounded-lg p-gutter-md shadow-[0_4px_16px_-4px_rgba(0,0,0,0.05)] flex flex-col gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">smart_toy</span>
+              <span className="font-title text-title-md text-light-on-surface">{t('AI Product Help')}</span>
+            </div>
+            {aiAnswer && <p className="font-body text-body-md text-light-on-surface-variant">{aiAnswer}</p>}
+            <div className="flex items-center gap-gutter-sm">
+              <input
+                type="text"
+                value={aiQuery}
+                onChange={(e) => setAiQuery(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && askProduct()}
+                placeholder={t('What product are you looking for?')}
+                className="flex-1 min-h-[40px] px-gutter-md rounded-full bg-light-surface border border-light-outline-variant/60 text-light-on-surface font-body text-body-md"
+              />
+              <button
+                type="button"
+                onClick={askProduct}
+                disabled={aiBusy}
+                className="min-h-[40px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md disabled:opacity-50"
+              >
+                {aiBusy ? t('Thinking…') : t('Ask')}
+              </button>
+            </div>
+          </section>
+        )}
 
         {error && <p className="font-label text-label-md text-light-error">{error}</p>}
 
         {loading ? (
-          <p className="font-body text-body-md text-light-on-surface-variant py-gutter-xl text-center">Loading products…</p>
+          <p className="font-body text-body-md text-light-on-surface-variant py-gutter-xl text-center">{t('Loading products…')}</p>
         ) : filtered.length === 0 ? (
           <p className="font-body text-body-md text-light-on-surface-variant py-gutter-xl text-center">
-            {listings.length === 0 ? 'No products listed yet.' : 'No products match your search.'}
+            {listings.length === 0 ? t('No products listed yet.') : t('No products match your search.')}
           </p>
         ) : (
           <section className="grid grid-cols-2 gap-gutter-md items-stretch">
@@ -127,27 +191,3 @@ export default function Marketplace() {
   )
 }
 
-function BottomNav({ active }: { active: string }) {
-  const items = [
-    { key: 'home', icon: 'home', label: 'Home', to: '/home' },
-    { key: 'listings', icon: 'inventory_2', label: 'Listings', to: '/my-products' },
-    { key: 'market', icon: 'storefront', label: 'Market', to: '/marketplace' },
-    { key: 'orders', icon: 'local_shipping', label: 'Orders', to: '/orders' },
-    { key: 'profile', icon: 'person', label: 'Profile', to: '/profile' },
-  ]
-  return (
-    <nav aria-label="Primary navigation" className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-30 bg-light-surface-container-lowest/95 backdrop-blur-md border-t border-light-outline-variant/50 shadow-[0_-6px_20px_rgba(0,0,0,0.05)] px-gutter-sm py-gutter-xs grid grid-cols-5">
-      {items.map((it) => {
-        const isActive = it.key === active
-        return (
-          <Link key={it.key} to={it.to} className={`min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs ${isActive ? 'text-light-primary' : 'text-light-on-surface-variant hover:text-light-primary'} transition-colors`}>
-            <span className={`px-gutter-md py-0.5 rounded-full inline-flex items-center justify-center ${isActive ? 'bg-light-primary/10' : ''}`}>
-              <span className="material-symbols-outlined text-[22px]" style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined} aria-hidden="true">{it.icon}</span>
-            </span>
-            <span className={`font-label text-label-sm ${isActive ? 'font-semibold' : ''}`}>{it.label}</span>
-          </Link>
-        )
-      })}
-    </nav>
-  )
-}

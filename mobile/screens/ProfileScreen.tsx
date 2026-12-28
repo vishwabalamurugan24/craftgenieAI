@@ -37,7 +37,7 @@ const LANGUAGE_LABELS: Record<string, string> = {
   ta: 'தமிழ் (Tamil)',
   te: 'తెలుగు (Telugu)',
   bn: 'বাংলা (Bengali)',
-  mr: 'मराठी (Marathi)',
+  ml: 'മലയാളം (Malayalam)',
   en: 'English',
 };
 

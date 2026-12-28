@@ -16,11 +16,13 @@ import Profile from './pages/Profile.tsx'
 import MyProducts from './pages/MyProducts.tsx'
 import Auth from './pages/Auth.tsx'
 import MinionGuide from './components/MinionGuide.tsx'
+import { LangProvider } from './lib/i18n'
 
 export default function App() {
   return (
-    <>
-      <Routes>
+    <LangProvider>
+      <>
+        <Routes>
         <Route path="/" element={<Language />} />
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/home" element={<Home />} />
@@ -40,6 +42,7 @@ export default function App() {
         <Route path="*" element={<Language />} />
       </Routes>
       <MinionGuide />
-    </>
+      </>
+    </LangProvider>
   )
 }

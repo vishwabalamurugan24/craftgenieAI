@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getRole, roleHome, setRole as saveRole } from '../lib/role'
+import { useT } from '../lib/i18n'
+import { getLangNative } from '../lib/language'
 
 export default function Welcome() {
   const [role, setRole] = useState<'seller' | 'buyer'>(() => getRole() || 'seller')
   const navigate = useNavigate()
+  const t = useT()
   const isSeller = role === 'seller'
 
   const choose = (next: 'seller' | 'buyer') => {
@@ -25,7 +28,7 @@ export default function Welcome() {
           className="min-h-[40px] px-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm text-light-on-surface font-label text-label-md inline-flex items-center gap-gutter-xs"
         >
           <span className="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">translate</span>
-          <span className="font-label text-label-md">हिन्दी</span>
+          <span className="font-label text-label-md">{getLangNative()}</span>
         </button>
       </header>
 
@@ -35,10 +38,10 @@ export default function Welcome() {
             <img src="/mockup/welcome/image_1.png" alt="CraftGenie AI business manager" className="w-full h-full rounded-full object-cover border-2 border-light-surface-container-lowest" />
           </div>
           <h1 className="font-display text-display-lg-mobile text-light-on-surface text-balance">
-            Sell Your Craft Online Using Only Your Voice
+            {t('Sell Your Craft Online Using Only Your Voice')}
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-            No typing. No English needed. List handmade items on eSARAS and Indiahandmade in 5 simple steps.
+            {t('No typing. No English needed. List handmade items on eSARAS and Indiahandmade in 5 simple steps.')}
           </p>
         </div>
 
@@ -48,8 +51,8 @@ export default function Welcome() {
               <span className="material-symbols-outlined text-[24px]" aria-hidden="true">photo_camera</span>
             </span>
             <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-title text-title-md text-light-on-surface">1. Snap a Photo</h2>
-              <p className="font-body text-body-md text-light-on-surface-variant text-balance">AI cleans messy backgrounds into studio shots.</p>
+              <h2 className="font-title text-title-md text-light-on-surface">{t('1. Snap a Photo')}</h2>
+              <p className="font-body text-body-md text-light-on-surface-variant text-balance">{t('AI cleans messy backgrounds into studio shots.')}</p>
             </div>
           </article>
 
@@ -58,8 +61,8 @@ export default function Welcome() {
               <span className="material-symbols-outlined text-[24px]" aria-hidden="true">mic</span>
             </span>
             <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-title text-title-md text-light-on-surface">2. Speak in Your Language</h2>
-              <p className="font-body text-body-md text-light-on-surface-variant">We write English &amp; Hindi listings for you.</p>
+              <h2 className="font-title text-title-md text-light-on-surface">{t('2. Speak in Your Language')}</h2>
+              <p className="font-body text-body-md text-light-on-surface-variant">{t('We write English & Hindi listings for you.')}</p>
             </div>
           </article>
 
@@ -68,14 +71,14 @@ export default function Welcome() {
               <span className="material-symbols-outlined text-[24px]" aria-hidden="true">storefront</span>
             </span>
             <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-title text-title-md text-light-on-surface">3. Fair Price &amp; Publish</h2>
-              <p className="font-body text-body-md text-light-on-surface-variant">Get fair price ranges and share to WhatsApp &amp; eSARAS.</p>
+              <h2 className="font-title text-title-md text-light-on-surface">{t('3. Fair Price & Publish')}</h2>
+              <p className="font-body text-body-md text-light-on-surface-variant">{t('Get fair price ranges and share to WhatsApp & eSARAS.')}</p>
             </div>
           </article>
         </section>
 
         <div className="flex flex-col gap-gutter-sm" aria-label="Choose your role">
-          <p className="font-label text-label-md text-light-on-surface-variant text-center">Choose how you would like to continue.</p>
+          <p className="font-label text-label-md text-light-on-surface-variant text-center">{t('Choose how you would like to continue.')}</p>
           <button
             onClick={() => choose('seller')}
             className={`w-full rounded-xl p-gutter-lg flex items-center gap-gutter-md text-left bg-light-surface-container-lowest ${isSeller ? 'border-2 border-light-primary shadow-[0_6px_18px_-4px_rgba(0,84,84,0.14)]' : 'border border-light-outline-variant/50 shadow-[0_4px_14px_-4px_rgba(0,0,0,0.05)]'}`}
@@ -84,8 +87,8 @@ export default function Welcome() {
               <span className="material-symbols-outlined text-light-on-primary" aria-hidden="true">storefront</span>
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-title text-title-lg text-light-on-surface">Product Seller</div>
-              <div className="font-body text-body-md text-light-on-surface-variant">List and sell your handmade crafts</div>
+              <div className="font-title text-title-lg text-light-on-surface">{t('Product Seller')}</div>
+              <div className="font-body text-body-md text-light-on-surface-variant">{t('List and sell your handmade crafts')}</div>
             </div>
             <span className={`material-symbols-outlined ${isSeller ? 'text-light-primary' : 'text-light-outline-variant'}`} style={isSeller ? { fontVariationSettings: "'FILL' 1" } : undefined} aria-hidden="true">
               {isSeller ? 'check_circle' : 'radio_button_unchecked'}
@@ -100,8 +103,8 @@ export default function Welcome() {
               <span className="material-symbols-outlined text-light-on-secondary-container" aria-hidden="true">shopping_bag</span>
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-title text-title-lg text-light-on-surface">Product Buyer</div>
-              <div className="font-body text-body-md text-light-on-surface-variant">Discover and buy authentic crafts</div>
+              <div className="font-title text-title-lg text-light-on-surface">{t('Product Buyer')}</div>
+              <div className="font-body text-body-md text-light-on-surface-variant">{t('Discover and buy authentic crafts')}</div>
             </div>
             <span className={`material-symbols-outlined ${!isSeller ? 'text-light-primary' : 'text-light-outline-variant'}`} style={!isSeller ? { fontVariationSettings: "'FILL' 1" } : undefined} aria-hidden="true">
               {!isSeller ? 'check_circle' : 'radio_button_unchecked'}
@@ -115,19 +118,19 @@ export default function Welcome() {
           onClick={() => navigate(roleHome(role))}
           className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[52px] rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_8px_20px_-4px_rgba(0,84,84,0.35)]"
         >
-          Sign Up
+          {t('Sign Up')}
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
         </button>
         <button
           onClick={() => navigate(roleHome(role))}
           className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[52px] rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant/60 font-label text-label-lg"
         >
-          Login
+          {t('Login')}
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
         </button>
         <button onClick={() => navigate('/')} className="min-h-[48px] inline-flex items-center justify-center gap-gutter-xs text-light-on-surface-variant font-label text-label-md">
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
-          Change Language
+          {t('Change Language')}
         </button>
       </footer>
     </div>

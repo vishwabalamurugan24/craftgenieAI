@@ -12,3 +12,4 @@ onnxruntime==1.32.0
 pillow==10.4.0
 pytest==8.3.3
 temporalio==1.37.0; python_version >= "3.11"
+agentmail==2.0.26

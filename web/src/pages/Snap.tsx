@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { cleanImage } from '../lib/api'
-import { setDraft } from '../lib/draft'
+import { compressPhoto, setDraft } from '../lib/draft'
+import { useT } from '../lib/i18n'
+import { speakText } from '../lib/language'
 
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -13,20 +15,19 @@ function readAsDataUrl(file: File): Promise<string> {
 }
 
 function speakHelp() {
-  if (!('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const utter = new SpeechSynthesisUtterance(
-    'Take a photo of your craft, or pick one from the gallery. The background is removed for you. Then tap Next to describe it by voice.',
-  )
-  utter.lang = 'en-IN'
-  utter.rate = 0.95
-  window.speechSynthesis.speak(utter)
+  speakText('Take a photo of your craft, or pick one from the gallery. The background is removed for you. Then tap Next to describe it by voice.')
 }
 
 export default function Snap() {
   const navigate = useNavigate()
+  const t = useT()
   const cameraRef = useRef<HTMLInputElement>(null)
   const galleryRef = useRef<HTMLInputElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const [cameraOpen, setCameraOpen] = useState(false)
+  const [cameraError, setCameraError] = useState('')
   const [original, setOriginal] = useState('')
   const [cleaned, setCleaned] = useState('')
   const [processing, setProcessing] = useState(false)
@@ -38,7 +39,7 @@ export default function Snap() {
     setError('')
     setNote('')
     if (!file.type.startsWith('image/')) {
-      setError('Please choose an image file.')
+      setError(t('Please choose an image file.'))
       return
     }
     setProcessing(true)
@@ -52,37 +53,94 @@ export default function Snap() {
           setCleaned(`data:image/png;base64,${res.cleaned_image}`)
         } else {
           setCleaned(dataUrl)
-          setNote('Background cleanup did not return a photo. Using the original photo.')
+          setNote(t('Background cleanup did not return a photo. Using the original photo.'))
         }
       } catch {
         setCleaned(dataUrl)
-        setNote('Background cleanup did not work. Using the original photo.')
+        setNote(t('Background cleanup did not work. Using the original photo.'))
       }
     } catch (e: any) {
-      setError(e?.message || 'Could not load the photo.')
+      setError(e?.message || t('Could not load the photo.'))
     } finally {
       setProcessing(false)
     }
   }
 
-  const finalPhoto = cleaned || original
-
-  const goNext = () => {
-    if (!finalPhoto) {
-      setError('Add a photo first.')
+  const openCamera = async () => {
+    setCameraError('')
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setCameraError(t('Camera is not available. Use Pick Gallery instead.'))
       return
     }
-    setDraft({ photo: finalPhoto })
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+      streamRef.current = stream
+      setCameraOpen(true)
+      // attach stream after render
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream
+          videoRef.current.play().catch(() => {})
+        }
+      }, 50)
+    } catch (e: any) {
+      setCameraError(e?.message || t('Could not open the camera.'))
+    }
+  }
+
+  const closeCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop())
+      streamRef.current = null
+    }
+    if (videoRef.current) videoRef.current.srcObject = null
+    setCameraOpen(false)
+    setCameraError('')
+  }
+
+  const capturePhoto = async () => {
+    const video = videoRef.current
+    const canvas = canvasRef.current
+    if (!video || !canvas) return
+    const w = video.videoWidth || 640
+    const h = video.videoHeight || 480
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    ctx.drawImage(video, 0, 0, w, h)
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.9)
+    closeCamera()
+    // feed into onPick via a synthetic file
+    try {
+      const res = await fetch(dataUrl)
+      const blob = await res.blob()
+      const file = new File([blob], 'capture.jpg', { type: 'image/jpeg' })
+      await onPick(file)
+    } catch (e: any) {
+      setError(e?.message || t('Could not capture the photo.'))
+    }
+  }
+
+  const finalPhoto = cleaned || original
+
+  const goNext = async () => {
+    if (!finalPhoto) {
+      setError(t('Add a photo first.'))
+      return
+    }
+    const photo = await compressPhoto(finalPhoto)
+    setDraft({ photo })
     navigate('/speak')
   }
 
   const statusText = processing
-    ? 'Cleaning the photo…'
+    ? t('Cleaning the photo…')
     : cleaned && !note
-      ? 'Lighting & background enhanced'
+      ? t('Lighting & background enhanced')
       : original
-        ? 'Photo ready'
-        : 'Take a photo or pick one from your gallery'
+        ? t('Photo ready')
+        : t('Take a photo or pick one from your gallery')
 
   return (
     <div className="min-h-screen max-w-[390px] mx-auto bg-light-surface flex flex-col justify-between">
@@ -92,22 +150,22 @@ export default function Snap() {
             <button
               type="button"
               onClick={() => navigate('/home')}
-              aria-label="Back to Home"
+              aria-label={t('Back to Home')}
               className="w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
             </button>
-            <span className="font-label text-label-lg text-light-on-surface">Step 1 of 5 • SNAP</span>
+            <span className="font-label text-label-lg text-light-on-surface">{t('Step 1 of 5 • SNAP')}</span>
             <button
               type="button"
               onClick={speakHelp}
               className="min-h-[36px] px-gutter-md rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm shadow-sm inline-flex items-center gap-gutter-xs"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">volume_up</span>
-              <span className="font-label text-label-sm">Help</span>
+              <span className="font-label text-label-sm">{t('Help')}</span>
             </button>
           </div>
-          <div className="grid grid-cols-5 gap-gutter-xs" aria-label="Step progress">
+          <div className="grid grid-cols-5 gap-gutter-xs" aria-label={t("Step progress")}>
             <div className="h-1.5 rounded-full bg-light-primary" />
             <div className="h-1.5 rounded-full bg-light-surface-container-highest" />
             <div className="h-1.5 rounded-full bg-light-surface-container-highest" />
@@ -119,10 +177,10 @@ export default function Snap() {
         <main className="px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs">
             <h1 className="font-headline text-headline-lg-mobile text-light-on-surface">
-              AI Studio Photo Cleanup
+              {t('AI Studio Photo Cleanup')}
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Cluttered background removed automatically for eSARAS &amp; Indiahandmade standards.
+              {t('Cluttered background removed automatically for eSARAS & Indiahandmade standards.')}
             </p>
           </div>
 
@@ -131,11 +189,11 @@ export default function Snap() {
               <div className="flex flex-col gap-gutter-xs">
                 <div className="relative rounded-lg overflow-hidden border border-light-outline-variant/50 bg-light-surface-container-low h-40 flex items-center justify-center">
                   {original ? (
-                    <img src={original} alt="Original photo" className="w-full h-full object-cover" />
+                    <img src={original} alt="{t('Original')} photo" className="w-full h-full object-cover" />
                   ) : (
                     <span className="material-symbols-outlined text-4xl text-light-outline" aria-hidden="true">add_a_photo</span>
                   )}
-                  <span className="absolute top-2 left-2 px-gutter-sm py-gutter-xs rounded-full bg-light-inverse-surface/85 backdrop-blur-sm text-light-inverse-on-surface font-label text-label-sm">Original</span>
+                  <span className="absolute top-2 left-2 px-gutter-sm py-gutter-xs rounded-full bg-light-inverse-surface/85 backdrop-blur-sm text-light-inverse-on-surface font-label text-label-sm">{t('Original')}</span>
                 </div>
               </div>
               <div className="flex flex-col gap-gutter-xs">
@@ -147,7 +205,7 @@ export default function Snap() {
                       {processing ? 'hourglass_top' : 'auto_fix_high'}
                     </span>
                   )}
-                  <span className="absolute top-2 left-2 px-gutter-sm py-gutter-xs rounded-full bg-success text-on-success font-label text-label-sm shadow-sm">Studio AI</span>
+                  <span className="absolute top-2 left-2 px-gutter-sm py-gutter-xs rounded-full bg-success text-on-success font-label text-label-sm shadow-sm">{t('Studio AI')}</span>
                 </div>
               </div>
             </div>
@@ -164,13 +222,13 @@ export default function Snap() {
           </section>
 
           <section className="grid grid-cols-2 gap-gutter-md">
-            <button type="button" onClick={() => cameraRef.current?.click()} disabled={processing} className="min-h-[52px] px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm text-light-on-surface font-label text-label-md inline-flex items-center justify-center gap-gutter-sm disabled:opacity-50">
+            <button type="button" onClick={openCamera} disabled={processing} className="min-h-[52px] px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm text-light-on-surface font-label text-label-md inline-flex items-center justify-center gap-gutter-sm disabled:opacity-50">
               <span className="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">photo_camera</span>
-              <span className="font-label text-label-md">{original ? 'Retake Photo' : 'Take Photo'}</span>
+              <span className="font-label text-label-md">{original ? t('Retake Photo') : t('Take Photo')}</span>
             </button>
             <button type="button" onClick={() => galleryRef.current?.click()} disabled={processing} className="min-h-[52px] px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm text-light-on-surface font-label text-label-md inline-flex items-center justify-center gap-gutter-sm disabled:opacity-50">
               <span className="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">photo_library</span>
-              <span className="font-label text-label-md">Pick Gallery</span>
+              <span className="font-label text-label-md">{t('Pick Gallery')}</span>
             </button>
           </section>
 
@@ -189,6 +247,18 @@ export default function Snap() {
             className="hidden"
             onChange={(e) => { onPick(e.target.files?.[0]); e.target.value = '' }}
           />
+
+          {cameraOpen && (
+            <div className="fixed inset-0 z-50 bg-black/80 flex flex-col items-center justify-center gap-gutter-md p-gutter-md">
+              <video ref={videoRef} autoPlay playsInline muted className="w-full max-w-[390px] rounded-lg bg-black" />
+              <canvas ref={canvasRef} className="hidden" />
+              {cameraError && <p className="font-label text-label-md text-light-error">{cameraError}</p>}
+              <div className="flex gap-gutter-md">
+                <button type="button" onClick={capturePhoto} className="min-h-[52px] px-gutter-xl rounded-full bg-light-primary text-light-on-primary font-label text-label-lg">{t('Capture')}</button>
+                <button type="button" onClick={closeCamera} className="min-h-[52px] px-gutter-xl rounded-full bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg">{t('Cancel')}</button>
+              </div>
+            </div>
+          )}
         </main>
       </div>
 
@@ -199,7 +269,7 @@ export default function Snap() {
           disabled={processing || !finalPhoto}
           className="w-full min-h-[52px] px-gutter-xl py-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_8px_20px_-4px_rgba(0,84,84,0.35)] inline-flex items-center justify-center gap-gutter-sm hover:bg-light-primary-container disabled:opacity-50"
         >
-          <span className="font-label text-label-lg">Next: Describe by Voice</span>
+          <span className="font-label text-label-lg">{t('Next: Describe by Voice')}</span>
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
         </button>
       </footer>

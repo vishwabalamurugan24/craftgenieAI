@@ -1,6 +1,6 @@
 import base64
 import uuid
-from typing import Literal
+from typing import Literal, Optional
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -20,6 +20,16 @@ class ListingCreate(BaseModel):
     image_base64: str
     tags: list[str] = []
     status: Literal["draft", "active"] = "active"
+
+
+class ListingUpdate(BaseModel):
+    title: Optional[str] = None
+    description_en: Optional[str] = None
+    description_hi: Optional[str] = None
+    price: Optional[float] = None
+    image_base64: Optional[str] = None
+    tags: Optional[list[str]] = None
+    status: Optional[Literal["draft", "active"]] = None
 
 
 @router.get("/all")
@@ -59,8 +69,6 @@ async def get_drafts():
 @router.post("/create")
 async def create_listing(req: ListingCreate):
     try:
-        # 1. Handle the image upload (Base64 to Supabase Storage)
-        # Strip the prefix "data:image/png;base64," if it exists
         base64_data = req.image_base64.split(",")[-1]
         image_bytes = base64.b64decode(base64_data)
 
@@ -74,7 +82,6 @@ async def create_listing(req: ListingCreate):
 
         image_url = supabase_admin.storage.from_(BUCKET).get_public_url(file_name)
 
-        # 2. Save the listing. A draft can be opened and finished later.
         response = (
             supabase_admin.table("listings")
             .insert(
@@ -96,6 +103,117 @@ async def create_listing(req: ListingCreate):
     except Exception as e:
         print("🚨 DATABASE ERROR:", str(e))
         raise HTTPException(500, f"Failed to save listing: {str(e)}")
+
+
+@router.put("/{listing_id}")
+async def update_listing(listing_id: str, req: ListingUpdate):
+    """Update an existing listing in place."""
+    try:
+        # Fetch current listing (for old image cleanup).
+        current = (
+            supabase_admin.table("listings")
+            .select("*")
+            .eq("id", listing_id)
+            .limit(1)
+            .execute()
+        )
+        if not current.data:
+            raise HTTPException(404, "Listing not found.")
+        old_image_url = current.data[0].get("image_url") or ""
+
+        patch: dict = {}
+        if req.title is not None:
+            patch["title"] = req.title
+        if req.description_en is not None:
+            patch["description_en"] = req.description_en
+        if req.description_hi is not None:
+            patch["description_hi"] = req.description_hi
+        if req.price is not None:
+            patch["price"] = req.price
+        if req.tags is not None:
+            patch["tags"] = req.tags
+        if req.status is not None:
+            patch["status"] = req.status
+
+        # Upload a new image only if provided; delete the old one after success.
+        new_image_url = None
+        if req.image_base64:
+            base64_data = req.image_base64.split(",")[-1]
+            image_bytes = base64.b64decode(base64_data)
+            file_name = f"listings/{uuid.uuid4()}.png"
+            supabase_admin.storage.from_(BUCKET).upload(
+                path=file_name,
+                file=image_bytes,
+                file_options={"content-type": "image/png"},
+            )
+            new_image_url = supabase_admin.storage.from_(BUCKET).get_public_url(file_name)
+            patch["image_url"] = new_image_url
+
+        if not patch:
+            return {"status": "success", "listing": current.data[0]}
+
+        response = (
+            supabase_admin.table("listings")
+            .update(patch)
+            .eq("id", listing_id)
+            .execute()
+        )
+        if not response.data:
+            raise HTTPException(404, "Listing not found.")
+
+        # Delete the original image only after the update succeeded.
+        if new_image_url and old_image_url and old_image_url != new_image_url:
+            try:
+                old_path = old_image_url.split(f"{BUCKET}/")[-1]
+                if old_path and old_path != old_image_url:
+                    supabase_admin.storage.from_(BUCKET).remove([old_path])
+            except Exception:
+                pass
+
+        return {"status": "success", "listing": response.data[0]}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        print("🚨 UPDATE ERROR:", str(e))
+        raise HTTPException(500, f"Failed to update listing: {str(e)}")
+
+
+@router.get("/{listing_id}")
+async def get_listing(listing_id: str):
+    """Fetch a single listing by id."""
+    try:
+        response = (
+            supabase_admin.table("listings")
+            .select("*")
+            .eq("id", listing_id)
+            .limit(1)
+            .execute()
+        )
+        if not response.data:
+            raise HTTPException(404, "Listing not found.")
+        return {"listing": response.data[0]}
+    except HTTPException:
+        raise
+    except Exception as e:
+        print("🚨 FETCH ERROR:", str(e))
+        raise HTTPException(500, f"Failed to fetch listing: {str(e)}")
+
+
+@router.delete("/{listing_id}")
+async def delete_listing(listing_id: str):
+    """Delete a listing (draft or published)."""
+    try:
+        response = (
+            supabase_admin.table("listings")
+            .delete()
+            .eq("id", listing_id)
+            .execute()
+        )
+        return {"status": "success", "deleted": len(response.data) if response.data else 0}
+    except Exception as e:
+        print("🚨 DELETE ERROR:", str(e))
+        raise HTTPException(500, f"Failed to delete listing: {str(e)}")
 
 
 @router.post("/{listing_id}/publish")

@@ -1,24 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { askGuide } from '../lib/api'
-import { getLang, getSpeechLang } from '../lib/language'
+import { speakText } from '../lib/language'
+import { useLang, useT } from '../lib/i18n'
 import { getTip, getTour } from '../lib/minionI18n'
+import { getRole } from '../lib/role'
 
 type Msg = { role: 'user' | 'minion'; text: string }
-
-function speakText(text: string) {
-  if (!('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const utter = new SpeechSynthesisUtterance(text.replace(/\*\*/g, ''))
-  const speechLang = getSpeechLang()
-  utter.lang = speechLang
-  utter.rate = 0.95
-  utter.pitch = 1.0
-  const voices = window.speechSynthesis.getVoices()
-  const pick = voices.find((v) => v.lang === speechLang) || voices.find((v) => v.lang.startsWith(speechLang.split('-')[0]))
-  if (pick) utter.voice = pick
-  window.speechSynthesis.speak(utter)
-}
 
 function MinionAvatar({ size = 48, speaking = false }: { size?: number; speaking?: boolean }) {
   return (
@@ -93,7 +81,8 @@ export default function MinionGuide() {
   const [tourIndex, setTourIndex] = useState<number | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
-  const lang = getLang()
+  const { lang } = useLang()
+  const t = useT()
   const tip = getTip(lang, location.pathname)
   const tourSteps = getTour(lang)
 
@@ -107,12 +96,16 @@ export default function MinionGuide() {
     }
   }
 
+  const lastTipPath = useRef('')
+  const guidePaths = ['/home', '/snap', '/speak', '/price', '/review', '/publish', '/my-products']
   useEffect(() => {
-    if (open && msgs.length === 0 && tip) {
-      setMsgs([{ role: 'minion', text: tip }])
-      say(tip)
-    }
-  }, [open, location.pathname])
+    if (!tip) return
+    if (!guidePaths.includes(location.pathname)) return
+    if (lastTipPath.current === location.pathname) return
+    lastTipPath.current = location.pathname
+    setMsgs([{ role: 'minion', text: tip }])
+    say(tip)
+  }, [location.pathname, tip])
 
   // Auto-speak tour step when it changes.
   useEffect(() => {
@@ -136,9 +129,9 @@ export default function MinionGuide() {
       setMsgs((m) => [...m, { role: 'minion', text: res.answer }])
       say(res.answer)
     } catch (e: any) {
-      const t = e?.message || 'Hmm, I could not answer. Try again.'
-      setMsgs((m) => [...m, { role: 'minion', text: t }])
-      say(t)
+      const msg = e?.message || t('Hmm, I could not answer. Try again.')
+      setMsgs((m) => [...m, { role: 'minion', text: msg }])
+      say(msg)
     } finally {
       setBusy(false)
     }
@@ -153,9 +146,9 @@ export default function MinionGuide() {
     if (tourIndex === null) return
     if (tourIndex + 1 >= tourSteps.length) {
       setTourIndex(null)
-      const t = 'Tour complete! You are ready to sell. Ask me anything.'
-      setMsgs((m) => [...m, { role: 'minion', text: t }])
-      say(t)
+      const msg = t('Tour complete! You are ready to sell. Ask me anything.')
+      setMsgs((m) => [...m, { role: 'minion', text: msg }])
+      say(msg)
       return
     }
     setTourIndex(tourIndex + 1)
@@ -173,6 +166,8 @@ export default function MinionGuide() {
       return !v
     })
   }
+
+  if (getRole() !== 'seller') return null
 
   return (
     <>
@@ -205,10 +200,10 @@ export default function MinionGuide() {
             }}
           >
             <MinionAvatar size={32} speaking={speaking} />
-            <span>Minion Guide {tourIndex !== null ? `(Step ${tourIndex + 1}/${tourSteps.length})` : ''}</span>
+            <span>{t('Minion Guide')} {tourIndex !== null ? `(${t('Step')} ${tourIndex + 1}/${tourSteps.length})` : ''}</span>
             <button
               onClick={toggleVoice}
-              title={voiceOn ? 'Mute voice' : 'Enable voice'}
+              title={voiceOn ? t('Mute voice') : t('Enable voice')}
               style={{ background: 'none', border: 'none', fontSize: 18, cursor: 'pointer' }}
             >
               {voiceOn ? '🔊' : '🔇'}
@@ -230,13 +225,13 @@ export default function MinionGuide() {
                   onClick={nextStep}
                   style={{ background: '#005454', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 13 }}
                 >
-                  {tourIndex + 1 >= tourSteps.length ? 'Finish' : 'Next step'}
+                  {tourIndex + 1 >= tourSteps.length ? t('Finish') : t('Next step')}
                 </button>
                 <button
                   onClick={endTour}
                   style={{ background: '#eee', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 13 }}
                 >
-                  End tour
+                  {t('End tour')}
                 </button>
               </div>
             </div>
@@ -286,14 +281,14 @@ export default function MinionGuide() {
               disabled={busy}
               style={{ background: '#005454', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 12px', cursor: 'pointer' }}
             >
-              Send
+              {t('Send')}
             </button>
           </div>
         </div>
       )}
       <button
         onClick={() => setOpen((v) => !v)}
-        aria-label="Open Minion Guide"
+        aria-label={t('Open Minion Guide')}
         style={{
           position: 'fixed',
           bottom: 24,

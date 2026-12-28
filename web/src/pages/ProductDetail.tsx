@@ -1,48 +1,77 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { getListings } from '../lib/api'
+import { getListing, askGuide, toGuideProduct } from '../lib/api'
 import type { Listing } from '../lib/api'
 import { addToCart, useCart, formatRupees } from '../lib/cart'
+import { useT, useLang } from '../lib/i18n'
+import { speakText } from '../lib/language'
+import { getRole } from '../lib/role'
+
+import BottomNav from '../components/BottomNav.tsx'
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>()
+  const t = useT()
   const navigate = useNavigate()
   const cart = useCart()
   const cartCount = cart.reduce((n, i) => n + i.quantity, 0)
   const [product, setProduct] = useState<Listing | null>(null)
   const [loading, setLoading] = useState(true)
+  const [aiAnswer, setAiAnswer] = useState('')
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiQuery, setAiQuery] = useState('')
+  const { lang } = useLang()
 
   useEffect(() => {
+    if (!id) { setLoading(false); return }
     let alive = true
-    getListings()
-      .then((list) => {
+    getListing(id)
+      .then((p) => {
         if (!alive) return
-        setProduct(list.find((p) => String(p.id) === String(id)) || null)
+        setProduct(p)
+        if (getRole() === 'buyer' && p) {
+          setAiBusy(true)
+          askGuide('Explain this product', '/product', lang, 'buyer', toGuideProduct(p))
+            .then((r) => { if (alive) { setAiAnswer(r.answer); speakText(r.answer) } })
+            .catch((e) => { if (alive) setAiAnswer(e?.message || 'Could not answer.') })
+            .finally(() => { if (alive) setAiBusy(false) })
+        }
       })
-      .catch(() => {})
-      .finally(() => {
-        if (alive) setLoading(false)
-      })
-    return () => {
-      alive = false
-    }
-  }, [id])
+      .catch(() => { if (alive) setProduct(null) })
+      .finally(() => { if (alive) setLoading(false) })
+    return () => { alive = false }
+  }, [id, lang])
 
-  const title = product?.title || 'Craft Details'
+  const title = product?.title || t('Craft Details')
   const price = Number(product?.price) || 0
   const image = product?.image_url || '/mockup/product_detail/image_1.png'
-  const desc = (product as any)?.description_en || (product as any)?.description || ''
-  const artisan = product?.artisan_name || product?.artisan || 'Artisan'
+  const desc = product?.description_en || ''
+  const artisan = product?.artisan_name || product?.artisan || t('Artisan')
   const location = product?.location || ''
+
+  const askProduct = async () => {
+    if (!product || aiBusy) return
+    const q = aiQuery.trim() || 'Explain this product'
+    setAiBusy(true)
+    try {
+      const res = await askGuide(q, '/product', lang, 'buyer', toGuideProduct(product))
+      setAiAnswer(res.answer)
+      speakText(res.answer)
+    } catch (e: any) {
+      setAiAnswer(e?.message || 'Could not answer.')
+    } finally {
+      setAiBusy(false)
+    }
+  }
 
   return (
     <div className="min-h-screen max-w-[390px] mx-auto bg-light-surface flex flex-col">
       <header className="sticky top-0 z-20 bg-light-surface/90 backdrop-blur-md border-b border-light-outline-variant/50 px-page-margin py-gutter-md flex items-center justify-between">
-        <Link to="/marketplace" aria-label="Back to Marketplace" className="w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center hover:bg-light-surface-container-low transition-colors">
+        <Link to="/marketplace" aria-label={t('Back to Marketplace')} className="w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center hover:bg-light-surface-container-low transition-colors">
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
         </Link>
-        <span className="font-title text-title-md text-light-on-surface tracking-tight">Craft Details</span>
-        <Link to="/cart" aria-label="View Cart" className="w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center relative hover:bg-light-surface-container-low transition-colors">
+        <span className="font-title text-title-md text-light-on-surface tracking-tight">{t('Craft Details')}</span>
+        <Link to="/cart" aria-label={t('View Cart')} className="w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center relative hover:bg-light-surface-container-low transition-colors">
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_bag</span>
           {cartCount > 0 && (
             <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm inline-flex items-center justify-center tabular-nums shadow-sm">{cartCount}</span>
@@ -57,11 +86,11 @@ export default function ProductDetail() {
 
         <section className="flex flex-col gap-gutter-xs">
           <div className="flex items-center justify-between gap-gutter-sm">
-            <span className="font-label text-label-sm bg-light-surface-container-lowest border border-light-outline-variant/60 px-gutter-sm py-gutter-xs rounded-full text-light-tertiary shadow-sm">Verified Handmade • eSARAS</span>
-            <span className="font-label text-label-sm bg-success-container text-on-success-container px-gutter-sm py-gutter-xs rounded-full">In Stock</span>
+            <span className="font-label text-label-sm bg-light-surface-container-lowest border border-light-outline-variant/60 px-gutter-sm py-gutter-xs rounded-full text-light-tertiary shadow-sm">{t('Verified Handmade')} • eSARAS</span>
+            <span className="font-label text-label-sm bg-success-container text-on-success-container px-gutter-sm py-gutter-xs rounded-full">{t('In Stock')}</span>
           </div>
           <h1 className="font-headline text-headline-lg-mobile text-light-on-surface tracking-tight pt-gutter-xs">
-            {loading ? 'Loading…' : (product ? title : 'Product not found')}
+            {loading ? t('Loading…') : (product ? title : t('Product not found'))}
           </h1>
           {product && <span className="font-display text-display-lg-mobile text-light-primary tabular-nums">{formatRupees(price)}</span>}
           {desc && (
@@ -74,10 +103,39 @@ export default function ProductDetail() {
         <section className="bg-light-surface-container-lowest border border-light-outline-variant/50 rounded-xl p-gutter-lg shadow-[0_4px_16px_-4px_rgba(0,0,0,0.05)] flex items-center gap-gutter-md">
           <img src="/mockup/product_detail/image_2.png" alt={artisan} className="w-14 h-14 rounded-full object-cover border-2 border-light-primary/20 shadow-sm shrink-0" />
           <div className="flex-1 flex flex-col gap-gutter-xs">
-            <h2 className="font-title text-title-md text-light-on-surface">Crafted by {artisan}</h2>
+            <h2 className="font-title text-title-md text-light-on-surface">{t('Crafted by {artisan}').replace('{artisan}', artisan)}</h2>
             <p className="font-body text-body-md text-light-on-surface-variant">{location}</p>
           </div>
         </section>
+
+        {getRole() === 'buyer' && (
+          <section className="bg-light-surface-container-lowest border border-light-outline-variant/50 rounded-xl p-gutter-lg shadow-[0_4px_16px_-4px_rgba(0,0,0,0.05)] flex flex-col gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm">
+              <span className="material-symbols-outlined text-light-primary text-[20px]" aria-hidden="true">smart_toy</span>
+              <span className="font-title text-title-md text-light-on-surface">{t('AI Product Help')}</span>
+            </div>
+            {aiBusy && <p className="font-body text-body-md text-light-on-surface-variant">{t('Thinking…')}</p>}
+            {aiAnswer && <p className="font-body text-body-md text-light-on-surface-variant">{aiAnswer}</p>}
+            <div className="flex items-center gap-gutter-sm">
+              <input
+                type="text"
+                value={aiQuery}
+                onChange={(e) => setAiQuery(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && askProduct()}
+                placeholder={t('Ask about this product')}
+                className="flex-1 min-h-[40px] px-gutter-md rounded-full bg-light-surface border border-light-outline-variant/60 text-light-on-surface font-body text-body-md"
+              />
+              <button
+                type="button"
+                onClick={askProduct}
+                disabled={aiBusy}
+                className="min-h-[40px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md disabled:opacity-50"
+              >
+                {t('Ask')}
+              </button>
+            </div>
+          </section>
+        )}
 
         <button
           type="button"
@@ -90,7 +148,7 @@ export default function ProductDetail() {
           className="w-full min-h-[52px] px-gutter-xl py-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm shadow-[0_8px_20px_-4px_rgba(0,84,84,0.35)] hover:bg-light-primary-container transition-colors"
         >
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add_shopping_cart</span>
-          <span>Add to Cart • {formatRupees(price)}</span>
+          <span>{t('Add to Cart')} • {formatRupees(price)}</span>
         </button>
       </main>
 
@@ -99,27 +157,3 @@ export default function ProductDetail() {
   )
 }
 
-function BottomNav({ active }: { active: string }) {
-  const items = [
-    { key: 'home', icon: 'home', label: 'Home', to: '/home' },
-    { key: 'listings', icon: 'inventory_2', label: 'Listings', to: '/my-products' },
-    { key: 'market', icon: 'storefront', label: 'Market', to: '/marketplace' },
-    { key: 'orders', icon: 'local_shipping', label: 'Orders', to: '/orders' },
-    { key: 'profile', icon: 'person', label: 'Profile', to: '/profile' },
-  ]
-  return (
-    <nav aria-label="Primary navigation" className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-30 bg-light-surface-container-lowest/95 backdrop-blur-md border-t border-light-outline-variant/50 shadow-[0_-6px_20px_rgba(0,0,0,0.05)] px-gutter-sm py-gutter-xs grid grid-cols-5">
-      {items.map((it) => {
-        const isActive = it.key === active
-        return (
-          <Link key={it.key} to={it.to} className={`min-h-[56px] flex flex-col items-center justify-center gap-gutter-xs ${isActive ? 'text-light-primary' : 'text-light-on-surface-variant hover:text-light-primary'} transition-colors`}>
-            <span className={`px-gutter-md py-0.5 rounded-full inline-flex items-center justify-center ${isActive ? 'bg-light-primary/10' : ''}`}>
-              <span className="material-symbols-outlined text-[22px]" style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined} aria-hidden="true">{it.icon}</span>
-            </span>
-            <span className={`font-label text-label-sm ${isActive ? 'font-semibold' : ''}`}>{it.label}</span>
-          </Link>
-        )
-      })}
-    </nav>
-  )
-}

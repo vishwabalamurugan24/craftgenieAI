@@ -59,6 +59,30 @@ export function getDrafts(): Promise<Listing[]> {
   return request<{ listings: Listing[] }>('/api/listings/drafts').then((r) => r.listings || [])
 }
 
+export function getListing(id: string): Promise<Listing> {
+  return request<{ listing: Listing }>(`/api/listings/${id}`).then((r) => r.listing)
+}
+
+export function deleteListing(id: string): Promise<void> {
+  return request<void>(`/api/listings/${id}`, { method: 'DELETE' }).then(() => undefined)
+}
+
+export function updateListing(id: string, payload: {
+  title?: string
+  description_en?: string
+  description_hi?: string
+  price?: number
+  image_base64?: string
+  tags?: string[]
+  status?: 'draft' | 'active'
+}) {
+  return request<{ status: string; listing: Listing }>(`/api/listings/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
 export function suggestPrice(material_cost: number, hours_worked: number, craft_type = 'other') {
   return request<{ suggested_price?: number; price_range?: string; [k: string]: unknown }>(
     '/api/pricing/suggest',
@@ -93,11 +117,37 @@ export function toDescription(file: Blob, filename = 'recording.webm', language 
   }>('/api/voice/to-description', { method: 'POST', body: form })
 }
 
-export function askGuide(question: string, page = 'general', language = 'en') {
+export type GuideProduct = {
+  title?: string
+  price?: number
+  description?: string
+  artisan?: string
+  location?: string
+  tags?: string[]
+}
+
+export function toGuideProduct(p: Listing): GuideProduct {
+  return {
+    title: p.title,
+    price: p.price,
+    description: p.description_en,
+    artisan: p.artisan_name || p.artisan,
+    location: p.location,
+    tags: p.tags,
+  }
+}
+
+export function askGuide(
+  question: string,
+  page = 'general',
+  language = 'en',
+  role = 'seller',
+  product?: GuideProduct,
+) {
   return request<{ answer: string }>('/api/guide/ask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question, page, language }),
+    body: JSON.stringify({ question, page, language, role, product }),
   })
 }
 

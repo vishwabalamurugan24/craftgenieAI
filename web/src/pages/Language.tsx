@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { setLang } from '../lib/language'
+import { useLang } from '../lib/i18n'
 
 type Lang = {
   code: string
@@ -15,22 +16,14 @@ const LANGS: Lang[] = [
   { code: 'ta', native: 'தமிழ்', english: 'Tamil', speech: 'ta-IN', greeting: 'வணக்கம்! தொடங்குவோம்' },
   { code: 'te', native: 'తెలుగు', english: 'Telugu', speech: 'te-IN', greeting: 'నమస్తే! ప్రారంభిద్దాం' },
   { code: 'bn', native: 'বাংলা', english: 'Bengali', speech: 'bn-IN', greeting: 'নমস্কার! শুরু করা যাক' },
-  { code: 'mr', native: 'मराठी', english: 'Marathi', speech: 'mr-IN', greeting: 'नमस्कार! चला सुरू करूया' },
+  { code: 'ml', native: 'മലയാളം', english: 'Malayalam', speech: 'ml-IN', greeting: 'നമസ്കാരം! തുടങ്ങാം' },
   { code: 'en', native: 'English', english: 'English', speech: 'en-IN', greeting: 'Hello! Let us begin' },
 ]
-
-function speak(text: string, lang: string) {
-  if (!('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const utter = new SpeechSynthesisUtterance(text)
-  utter.lang = lang
-  utter.rate = 0.95
-  window.speechSynthesis.speak(utter)
-}
 
 export default function Language() {
   const [selected, setSelected] = useState<Lang>(LANGS[0])
   const navigate = useNavigate()
+  const { setLang: setLangCtx } = useLang()
 
   return (
     <div className="min-h-screen max-w-[390px] mx-auto bg-light-surface flex flex-col justify-between px-page-margin py-gutter-xl gap-gutter-xl">
@@ -46,14 +39,6 @@ export default function Language() {
             Tap any language to hear CraftGenie speak in your voice.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => speak(selected.greeting, selected.speech)}
-          className="min-h-[40px] px-gutter-lg py-gutter-sm rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md shadow-sm inline-flex items-center gap-gutter-xs"
-        >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
-          <span className="font-label text-label-md">“{selected.greeting}”</span>
-        </button>
       </header>
 
       <main className="grid grid-cols-2 gap-gutter-md">
@@ -75,25 +60,6 @@ export default function Language() {
                 )}
               </span>
               <span className="font-body text-body-md text-light-on-surface-variant">{l.english}</span>
-              <span
-                role="button"
-                tabIndex={0}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  speak(l.greeting, l.speech)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    speak(l.greeting, l.speech)
-                  }
-                }}
-                className={`inline-flex items-center gap-gutter-xs font-label text-label-sm pt-gutter-xs ${isSel ? 'text-light-primary' : 'text-light-on-surface-variant'}`}
-              >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">play_circle</span>
-                <span className="font-label text-label-sm">Hear sample</span>
-              </span>
             </button>
           )
         })}
@@ -104,6 +70,7 @@ export default function Language() {
           type="button"
           onClick={() => {
             setLang(selected.code as any)
+            setLangCtx(selected.code as any)
             navigate('/welcome')
           }}
           className="w-full min-h-[52px] px-gutter-xl py-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_8px_20px_-4px_rgba(0,84,84,0.35)] inline-flex items-center justify-center gap-gutter-sm hover:bg-light-primary-container"

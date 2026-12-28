@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { CartItem } from './cart'
+import { BACKEND_URL } from './api'
 
 export type Order = {
   id: string
@@ -14,9 +15,9 @@ export type Order = {
 const KEY = 'craftgenie_orders_v1'
 const listeners = new Set<() => void>()
 
-let orders: Order[] = read()
+let orders: Order[] = readLocal()
 
-function read(): Order[] {
+function readLocal(): Order[] {
   try {
     const raw = localStorage.getItem(KEY)
     const parsed = raw ? JSON.parse(raw) : []
@@ -26,15 +27,46 @@ function read(): Order[] {
   }
 }
 
-function write(next: Order[]) {
-  orders = next
+function writeLocal(next: Order[]) {
   try {
     localStorage.setItem(KEY, JSON.stringify(next))
   } catch {
-    // keep in memory
+    // ignore
   }
+}
+
+function notify() {
   listeners.forEach((l) => l())
 }
+
+function fromBackend(row: any): Order {
+  return {
+    id: String(row.id),
+    createdAt: row.created_at || new Date().toISOString(),
+    items: Array.isArray(row.items) ? row.items : [],
+    total: Number(row.total) || 0,
+    status: (row.status as Order['status']) || 'Placed',
+    address: row.address || undefined,
+    payment: row.payment || undefined,
+  }
+}
+
+async function fetchOrders() {
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/orders`)
+    if (!res.ok) return
+    const body = await res.json()
+    const list = Array.isArray(body?.orders) ? body.orders.map(fromBackend) : []
+    orders = list
+    writeLocal(list)
+    notify()
+  } catch {
+    // keep local cache
+  }
+}
+
+// Initial fetch (best effort).
+void fetchOrders()
 
 function subscribe(cb: () => void) {
   listeners.add(cb)
@@ -45,7 +77,11 @@ export function useOrders(): Order[] {
   return useSyncExternalStore(subscribe, () => orders, () => [])
 }
 
-export function placeOrder(items: CartItem[], address?: Order['address'], payment?: string): Order {
+export async function placeOrder(
+  items: CartItem[],
+  address?: Order['address'],
+  payment?: string,
+): Promise<Order> {
   const total = items.reduce((s, i) => s + i.price * i.quantity, 0)
   const order: Order = {
     id: 'CG-' + Math.floor(1000 + Math.random() * 9000),
@@ -56,6 +92,26 @@ export function placeOrder(items: CartItem[], address?: Order['address'], paymen
     address,
     payment,
   }
-  write([order, ...orders])
+  // Optimistic local update.
+  orders = [order, ...orders]
+  writeLocal(orders)
+  notify()
+  // Persist to backend.
+  try {
+    await fetch(`${BACKEND_URL}/api/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: order.id,
+        items: order.items,
+        total: order.total,
+        status: order.status,
+        address: order.address,
+        payment: order.payment,
+      }),
+    })
+  } catch {
+    // keep local
+  }
   return order
 }

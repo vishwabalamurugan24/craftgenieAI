@@ -1,23 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import { useT } from '../lib/i18n'
+import { speakText } from '../lib/language'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const OTP_LENGTH = 6
 
 function speakHelp() {
-  if (!('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const utter = new SpeechSynthesisUtterance(
-    'Enter your ten digit mobile number. We will send you an OTP by SMS. Type the OTP and tap verify to sign in.',
-  )
-  utter.lang = 'en-IN'
-  utter.rate = 0.95
-  window.speechSynthesis.speak(utter)
+  speakText('Enter your ten digit mobile number. We will send you an OTP by SMS. Type the OTP and tap verify to sign in.')
 }
 
 export default function Auth() {
   const navigate = useNavigate()
+  const t = useT()
   const [params] = useSearchParams()
   const next = params.get('next') || '/home'
   const { sendOtp, verifyOtp } = useAuth()
@@ -35,8 +31,8 @@ export default function Auth() {
 
   useEffect(() => {
     if (resendIn <= 0) return
-    const t = window.setInterval(() => setResendIn((s) => (s > 1 ? s - 1 : 0)), 1000)
-    return () => window.clearInterval(t)
+    const timer = window.setInterval(() => setResendIn((s) => (s > 1 ? s - 1 : 0)), 1000)
+    return () => window.clearInterval(timer)
   }, [resendIn])
 
   const fullPhone = `+91${phone}`
@@ -45,7 +41,7 @@ export default function Auth() {
     setError('')
     setNotice('')
     if (!/^\d{10}$/.test(phone)) {
-      setError('Enter your 10-digit mobile number.')
+      setError(t('Enter your 10-digit mobile number.'))
       return
     }
     setSending(true)
@@ -57,7 +53,7 @@ export default function Auth() {
       setNotice(`OTP sent via SMS to +91 ${phone.slice(0, 5)} ${phone.slice(5)}`)
       window.setTimeout(() => otpRefs.current[0]?.focus(), 50)
     } catch (e: any) {
-      setError(e?.message || 'Could not send the OTP.')
+      setError(e?.message || t('Could not send the OTP.'))
     } finally {
       setSending(false)
     }
@@ -67,7 +63,7 @@ export default function Auth() {
     setError('')
     const token = otp.join('')
     if (token.length !== OTP_LENGTH) {
-      setError(`Enter the ${OTP_LENGTH}-digit OTP.`)
+      setError(`${t('Enter the')} ${OTP_LENGTH}${t('-digit OTP.')}`)
       return
     }
     setVerifying(true)
@@ -75,7 +71,7 @@ export default function Auth() {
       await verifyOtp(fullPhone, token)
       navigate(next, { replace: true })
     } catch (e: any) {
-      setError(e?.message || 'Could not verify the OTP.')
+      setError(e?.message || t('Could not verify the OTP.'))
     } finally {
       setVerifying(false)
     }
@@ -115,7 +111,7 @@ export default function Auth() {
         <button
           type="button"
           onClick={() => (view === 'phone' ? navigate('/welcome') : setView('phone'))}
-          aria-label="Go back"
+          aria-label={t("Go back")}
           className="w-12 h-12 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center"
         >
           <span className="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
@@ -126,7 +122,7 @@ export default function Auth() {
           className="min-h-[40px] px-gutter-lg py-gutter-sm rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md shadow-sm inline-flex items-center gap-gutter-xs"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
-          <span className="font-label text-label-md">Hear Help</span>
+          <span className="font-label text-label-md">{t('Hear Help')}</span>
         </button>
       </header>
 
@@ -134,16 +130,16 @@ export default function Auth() {
         <main className="flex flex-col gap-gutter-xl">
           <div className="flex flex-col gap-gutter-xs">
             <h1 className="font-display text-display-lg-mobile text-light-on-surface">
-              Sign In with Phone
+              {t('Sign In with Phone')}
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-              Enter your 10-digit mobile number. We will send a {OTP_LENGTH}-digit OTP—no password needed.
+              {t('Enter your 10-digit mobile number.')} {t('We will send a')} {OTP_LENGTH}{t('-digit OTP—no password needed.')}
             </p>
           </div>
 
           <section className="bg-light-surface-container-lowest border border-light-outline-variant/50 rounded-xl p-gutter-xl shadow-[0_8px_24px_-6px_rgba(0,84,84,0.08)] flex flex-col gap-gutter-lg">
             <label className="w-full flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-md text-light-on-surface">Mobile Number</span>
+              <span className="font-label text-label-md text-light-on-surface">{t('Mobile Number')}</span>
               <div className="relative flex items-center">
                 <span className="material-symbols-outlined absolute left-3.5 text-light-primary text-[20px]" aria-hidden="true">call</span>
                 <span className="absolute left-11 font-body text-body-md text-light-on-surface-variant font-mono">+91</span>
@@ -159,20 +155,20 @@ export default function Auth() {
                 />
               </div>
               <span className="font-body text-body-md text-light-on-surface-variant">
-                {otpSent ? `OTP sent via SMS to +91 ${phone.slice(0, 5)} ${phone.slice(5)}` : 'We send the OTP to this number.'}
+                {otpSent ? `OTP sent via SMS to +91 ${phone.slice(0, 5)} ${phone.slice(5)}` : t('We send the OTP to this number.')}
               </span>
             </label>
 
             <div className="flex flex-col gap-gutter-sm">
               <div className="flex items-center justify-between">
-                <span className="font-label text-label-md text-light-on-surface">Enter {OTP_LENGTH}-Digit OTP</span>
+                <span className="font-label text-label-md text-light-on-surface">{t('Enter')} {OTP_LENGTH}{t('-Digit OTP')}</span>
                 <button
                   type="button"
                   onClick={requestOtp}
                   disabled={sending || verifying || resendIn > 0}
                   className="font-label text-label-md text-light-primary disabled:text-light-outline disabled:no-underline"
                 >
-                  {sending ? 'Sending…' : resendIn > 0 ? `Resend in ${resendIn}s` : otpSent ? 'Resend OTP' : 'Send OTP'}
+                  {sending ? t('Sending…') : resendIn > 0 ? `Resend in ${resendIn}s` : otpSent ? t('Resend OTP') : t('Send OTP')}
                 </button>
               </div>
               <div className="grid grid-cols-6 gap-gutter-md">
@@ -205,7 +201,7 @@ export default function Auth() {
                 disabled={verifying || otp.join('').length !== OTP_LENGTH}
                 className="w-full min-h-[52px] px-gutter-xl py-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_8px_20px_-4px_rgba(0,84,84,0.35)] inline-flex items-center justify-center gap-gutter-sm hover:bg-light-primary-container disabled:opacity-50"
               >
-                <span className="font-label text-label-lg">{verifying ? 'Verifying…' : 'Verify & Enter Studio'}</span>
+                <span className="font-label text-label-lg">{verifying ? t('Verifying…') : t('Verify & Enter Studio')}</span>
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">check</span>
               </button>
             ) : (
@@ -215,7 +211,7 @@ export default function Auth() {
                 disabled={sending}
                 className="w-full min-h-[52px] px-gutter-xl py-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_8px_20px_-4px_rgba(0,84,84,0.35)] inline-flex items-center justify-center gap-gutter-sm hover:bg-light-primary-container disabled:opacity-50"
               >
-                <span className="font-label text-label-lg">{sending ? 'Sending OTP…' : 'Send OTP'}</span>
+                <span className="font-label text-label-lg">{sending ? t('Sending OTP…') : t('Send OTP')}</span>
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">sms</span>
               </button>
             )}
@@ -225,7 +221,7 @@ export default function Auth() {
               onClick={() => { setView('email'); setError(''); setNotice('') }}
               className="text-center font-label text-label-md text-light-primary"
             >
-              Use email and password instead
+              {t('Use email and password instead')}
             </button>
           </section>
 
@@ -236,7 +232,7 @@ export default function Auth() {
               className="w-12 h-12 rounded-full object-cover border border-light-secondary-container shrink-0"
             />
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Your listings and drafts stay safely backed up to your phone number.
+              {t('Your listings and drafts stay safely backed up to your phone number.')}
             </p>
           </div>
         </main>
@@ -244,17 +240,13 @@ export default function Auth() {
         <EmailAuth next={next} onBack={() => setView('phone')} />
       )}
 
-      <footer className="text-center">
-        <p className="font-label text-label-sm text-light-on-surface-variant">
-          Secured by Supabase Phone Auth • CraftGenie
-        </p>
-      </footer>
     </div>
   )
 }
 
 function EmailAuth({ next, onBack }: { next: string; onBack: () => void }) {
   const navigate = useNavigate()
+  const t = useT()
   const { signIn, signUp } = useAuth()
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [name, setName] = useState('')
@@ -279,19 +271,19 @@ function EmailAuth({ next, onBack }: { next: string; onBack: () => void }) {
     setNotice('')
     const cleanEmail = email.trim().toLowerCase()
     if (!EMAIL_PATTERN.test(cleanEmail)) {
-      setError('Enter a valid email address.')
+      setError(t('Enter a valid email address.'))
       return
     }
     if (isRegister && password.length < 8) {
-      setError('Use a password with at least 8 characters.')
+      setError(t('Use a password with at least 8 characters.'))
       return
     }
     if (!isRegister && !password) {
-      setError('Enter your password.')
+      setError(t('Enter your password.'))
       return
     }
     if (isRegister && !name.trim()) {
-      setError('Enter your name.')
+      setError(t('Enter your name.'))
       return
     }
     setLoading(true)
@@ -299,7 +291,7 @@ function EmailAuth({ next, onBack }: { next: string; onBack: () => void }) {
       if (isRegister) {
         const result = await signUp(cleanEmail, password, name.trim())
         if (result.needsConfirm) {
-          setNotice('Check your email to confirm your account, then log in.')
+          setNotice(t('Check your email to confirm your account, then log in.'))
           switchMode('login')
           return
         }
@@ -308,7 +300,7 @@ function EmailAuth({ next, onBack }: { next: string; onBack: () => void }) {
       }
       navigate(next, { replace: true })
     } catch (err: any) {
-      setError(err?.message || 'Could not reach the server.')
+      setError(err?.message || t('Could not reach the server.'))
     } finally {
       setLoading(false)
     }
@@ -321,35 +313,35 @@ function EmailAuth({ next, onBack }: { next: string; onBack: () => void }) {
     <main className="flex flex-col gap-gutter-xl">
       <div className="flex flex-col gap-gutter-xs">
         <h1 className="font-display text-display-lg-mobile text-light-on-surface">
-          {isRegister ? 'Create Account' : 'Sign In with Email'}
+          {isRegister ? t('Create Account') : t('Sign In with Email')}
         </h1>
         <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-          Use your email address and password.
+          {t('Use your email address and password.')}
         </p>
       </div>
 
       <form onSubmit={submit} className="bg-light-surface-container-lowest border border-light-outline-variant/50 rounded-xl p-gutter-xl shadow-[0_8px_24px_-6px_rgba(0,84,84,0.08)] flex flex-col gap-gutter-md">
         <div className="grid grid-cols-2 gap-gutter-sm">
-          <button type="button" onClick={() => switchMode('login')} className={`min-h-[44px] rounded-full font-label text-label-md border-2 ${!isRegister ? 'bg-light-primary text-light-on-primary border-light-primary' : 'bg-light-surface-container-lowest text-light-primary border-light-outline-variant'}`}>Login</button>
-          <button type="button" onClick={() => switchMode('register')} className={`min-h-[44px] rounded-full font-label text-label-md border-2 ${isRegister ? 'bg-light-primary text-light-on-primary border-light-primary' : 'bg-light-surface-container-lowest text-light-primary border-light-outline-variant'}`}>Create Account</button>
+          <button type="button" onClick={() => switchMode('login')} className={`min-h-[44px] rounded-full font-label text-label-md border-2 ${!isRegister ? 'bg-light-primary text-light-on-primary border-light-primary' : 'bg-light-surface-container-lowest text-light-primary border-light-outline-variant'}`}>{t('Login')}</button>
+          <button type="button" onClick={() => switchMode('register')} className={`min-h-[44px] rounded-full font-label text-label-md border-2 ${isRegister ? 'bg-light-primary text-light-on-primary border-light-primary' : 'bg-light-surface-container-lowest text-light-primary border-light-outline-variant'}`}>{t('Create Account')}</button>
         </div>
         {isRegister && (
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="name" className={inputClass} />
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Your name')} autoComplete="name" className={inputClass} />
         )}
-        <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="you@example.com" autoComplete="email" className={inputClass} />
+        <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder={t('you@example.com')} autoComplete="email" className={inputClass} />
         <div className="flex gap-gutter-sm">
-          <input value={password} onChange={(e) => setPassword(e.target.value)} type={showPassword ? 'text' : 'password'} placeholder={isRegister ? 'At least 8 characters' : 'Password'} autoComplete={isRegister ? 'new-password' : 'current-password'} className={inputClass} />
-          <button type="button" onClick={() => setShowPassword((v) => !v)} className="w-14 min-h-[52px] rounded-lg border border-light-outline-variant bg-light-surface-container-low flex items-center justify-center text-light-on-surface-variant" aria-label={showPassword ? 'Hide password' : 'Show password'}>
+          <input value={password} onChange={(e) => setPassword(e.target.value)} type={showPassword ? 'text' : 'password'} placeholder={isRegister ? t('At least 8 characters') : t('Password')} autoComplete={isRegister ? 'new-password' : 'current-password'} className={inputClass} />
+          <button type="button" onClick={() => setShowPassword((v) => !v)} className="w-14 min-h-[52px] rounded-lg border border-light-outline-variant bg-light-surface-container-low flex items-center justify-center text-light-on-surface-variant" aria-label={showPassword ? t('Hide password') : t('Show password')}>
             <span className="material-symbols-outlined">{showPassword ? 'visibility_off' : 'visibility'}</span>
           </button>
         </div>
         {error && <p className="font-label text-label-md text-light-error">{error}</p>}
         {notice && <p className="font-label text-label-md text-light-primary">{notice}</p>}
         <button type="submit" disabled={loading} className="w-full min-h-[52px] px-gutter-xl py-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_8px_20px_-4px_rgba(0,84,84,0.35)] inline-flex items-center justify-center gap-gutter-sm hover:bg-light-primary-container disabled:opacity-60">
-          {loading ? 'Please wait…' : isRegister ? 'Sign Up' : 'Login'}
+          {loading ? t('Please wait…') : isRegister ? t('Sign Up') : t('Login')}
         </button>
         <button type="button" onClick={onBack} className="text-center font-label text-label-md text-light-primary">
-          Back to phone sign in
+          {t('Back to phone sign in')}
         </button>
       </form>
     </main>

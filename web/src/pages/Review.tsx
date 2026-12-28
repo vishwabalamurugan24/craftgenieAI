@@ -2,20 +2,16 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { formatRupees } from '../lib/cart'
 import { getDraft, setDraft, type DescriptionOption } from '../lib/draft'
+import { useT } from '../lib/i18n'
+import { speakText } from '../lib/language'
 
 function speakHelp() {
-  if (!('speechSynthesis' in window)) return
-  window.speechSynthesis.cancel()
-  const utter = new SpeechSynthesisUtterance(
-    'Check your photo and price. Pick the description you like best. Tap Edit text to change the words, or Edit by Voice to record again. Then tap Next to publish your listing.',
-  )
-  utter.lang = 'en-IN'
-  utter.rate = 0.95
-  window.speechSynthesis.speak(utter)
+  speakText('Check your photo and price. Pick the description you like best. Tap Edit text to change the words, or Edit by Voice to record again. Then tap Next to publish your listing.')
 }
 
 export default function Review() {
   const navigate = useNavigate()
+  const t = useT()
   const initial = getDraft()
   const photo = initial.photo || ''
   const options: DescriptionOption[] = initial.options || []
@@ -57,15 +53,15 @@ export default function Review() {
     setError('')
     const description = shownDescription
     if (!photo) {
-      setError('No photo found. Go back and take a photo first.')
+      setError(t('No photo found. Go back and take a photo first.'))
       return
     }
     if (!chosen || !description) {
-      setError('Choose a description first.')
+      setError(t('Choose a description first.'))
       return
     }
     if (!(price > 0)) {
-      setError('No price found. Go back and set a price.')
+      setError(t('No price found. Go back and set a price.'))
       return
     }
     setDraft({ title, cleanedDescription: description, selectedIndex })
@@ -80,22 +76,22 @@ export default function Review() {
             <button
               type="button"
               onClick={() => navigate('/price')}
-              aria-label="Back to Price"
+              aria-label={t('Back to Price')}
               className="w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
             </button>
-            <span className="font-label text-label-lg text-light-on-surface">Step 4 of 5 • REVIEW</span>
+            <span className="font-label text-label-lg text-light-on-surface">{t('Step 4 of 5 • REVIEW')}</span>
             <button
               type="button"
               onClick={speakHelp}
               className="min-h-[36px] px-gutter-md rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm shadow-sm inline-flex items-center gap-gutter-xs"
             >
               <span className="material-symbols-outlined text-[16px]" aria-hidden="true">volume_up</span>
-              <span className="font-label text-label-sm">Help</span>
+              <span className="font-label text-label-sm">{t('Help')}</span>
             </button>
           </div>
-          <div className="grid grid-cols-5 gap-gutter-xs" aria-label="Step progress">
+          <div className="grid grid-cols-5 gap-gutter-xs" aria-label={t("Step progress")}>
             <div className="h-1.5 rounded-full bg-light-primary" />
             <div className="h-1.5 rounded-full bg-light-primary" />
             <div className="h-1.5 rounded-full bg-light-primary" />
@@ -118,47 +114,47 @@ export default function Review() {
             )}
             <div className="flex flex-col gap-gutter-xs min-w-0">
               <span className="self-start font-label text-label-sm bg-success-container text-on-success-container px-gutter-sm py-0.5 rounded-full">
-                {photo && price > 0 ? 'Photo & Price Confirmed' : !photo ? 'No photo yet' : 'Price not set'}
+                {photo && price > 0 ? t('Photo & Price Confirmed') : !photo ? t('No photo yet') : t('Price not set')}
               </span>
               <h1 className="font-title text-title-lg text-light-on-surface break-words">
-                {title || 'Your Craft'}
+                {title || t('Your Craft')}
               </h1>
               <span className="font-title text-title-md text-light-primary tabular-nums">
-                {price > 0 ? formatRupees(price) : 'Not set'}
+                {price > 0 ? formatRupees(price) : t('Not set')}
               </span>
             </div>
           </section>
 
           <section className="flex flex-col gap-gutter-sm">
             <div className="flex items-center justify-between">
-              <h2 className="font-title text-title-md text-light-on-surface">Pick Best Description</h2>
+              <h2 className="font-title text-title-md text-light-on-surface">{t('Pick Best Description')}</h2>
               <button
                 type="button"
                 onClick={() => navigate('/speak')}
                 className="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary px-gutter-md py-gutter-xs rounded-full bg-light-primary/10"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">mic</span>
-                <span className="font-label text-label-md">Edit by Voice</span>
+                <span className="font-label text-label-md">{t('Edit by Voice')}</span>
               </button>
             </div>
 
             {options.length === 0 ? (
               <div className="bg-light-secondary-container/15 border border-light-secondary rounded-xl p-gutter-lg flex flex-col gap-gutter-sm">
                 <p className="font-body text-body-md text-light-on-surface">
-                  No descriptions yet. Record your voice on the Speak screen first.
+                  {t('No descriptions yet. Record your voice on the Speak screen first.')}
                 </p>
                 <button
                   type="button"
                   onClick={() => navigate('/speak')}
                   className="self-start min-h-[44px] px-gutter-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md"
                 >
-                  Go to Speak
+                  {t('Go to Speak')}
                 </button>
               </div>
             ) : (
               options.map((d, index) => {
                 const selected = index === selectedIndex
-                const label = index === 0 ? 'Recommended' : d.style ? d.style.replace(/_/g, ' ') : 'Alternative'
+                const label = index === 0 ? t('Recommended') : d.style ? d.style.replace(/_/g, ' ') : t('Alternative')
                 return (
                   <article
                     key={index}
@@ -248,7 +244,7 @@ export default function Review() {
           disabled={editing || options.length === 0}
           className="w-full min-h-[52px] px-gutter-xl py-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_8px_20px_-4px_rgba(0,84,84,0.35)] inline-flex items-center justify-center gap-gutter-sm hover:bg-light-primary-container disabled:opacity-50"
         >
-          <span className="font-label text-label-lg">Next: Ready to Publish</span>
+          <span className="font-label text-label-lg">{t('Next: Ready to Publish')}</span>
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
         </button>
       </footer>
