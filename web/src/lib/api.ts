@@ -93,6 +93,14 @@ export function toDescription(file: Blob, filename = 'recording.webm', language 
   }>('/api/voice/to-description', { method: 'POST', body: form })
 }
 
+export function askGuide(question: string, page = 'general', language = 'en') {
+  return request<{ answer: string }>('/api/guide/ask', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question, page, language }),
+  })
+}
+
 export function createListing(payload: {
   title: string
   description_en: string
