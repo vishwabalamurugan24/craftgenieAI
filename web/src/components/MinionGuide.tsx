@@ -1,39 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { askGuide } from '../lib/api'
+import { getLang, getSpeechLang } from '../lib/language'
+import { getTip, getTour } from '../lib/minionI18n'
 
 type Msg = { role: 'user' | 'minion'; text: string }
-
-const PAGE_TIPS: Record<string, string> = {
-  '/home': 'Hi! Tap "Snap a Photo" to start listing your craft.',
-  '/snap': 'Tip: use good light and a plain background. I can clean the photo for you.',
-  '/speak': 'Speak about material, size and how you made it. I will write the description.',
-  '/price': 'Enter material cost and hours. I will suggest a fair price.',
-  '/review': 'Check the description and price, then publish.',
-  '/publish': 'Add a title and publish. Your craft goes live in the shop.',
-  '/my-products': 'Tap a product to see it. These are your listings.',
-  '/orders': 'Here are your orders and sold crafts.',
-  '/marketplace': 'Browse crafts from other artisans.',
-}
-
-const TOUR_STEPS = [
-  { path: '/home', title: 'Welcome', text: 'Welcome to CraftGenie! I am your Minion guide. I will walk you through selling your first craft. Tap Start New Product to begin.' },
-  { path: '/snap', title: 'Step 1: Snap a photo', text: 'Step one: take a photo of your craft. Use good light and a plain background. Then tap Clean Photo. I will remove the background and brighten it.' },
-  { path: '/speak', title: 'Step 2: Speak', text: 'Step two: record your voice. Tell me the material, size, and how you made it. I will turn it into a description in English and Hindi.' },
-  { path: '/price', title: 'Step 3: Price', text: 'Step three: enter material cost and hours worked. I will suggest a fair price. You can adjust it, but do not go below the suggested floor.' },
-  { path: '/review', title: 'Step 4: Review', text: 'Step four: review your description and price. Pick the description you like best. Then go to publish.' },
-  { path: '/publish', title: 'Step 5: Publish', text: 'Step five: add a title and tap Publish. Your craft goes live in the marketplace. Done!' },
-]
 
 function speakText(text: string) {
   if (!('speechSynthesis' in window)) return
   window.speechSynthesis.cancel()
   const utter = new SpeechSynthesisUtterance(text.replace(/\*\*/g, ''))
+  const speechLang = getSpeechLang()
+  utter.lang = speechLang
   utter.rate = 0.95
   utter.pitch = 1.0
-  // Prefer a friendly English voice if available.
   const voices = window.speechSynthesis.getVoices()
-  const pick = voices.find((v) => /en/i.test(v.lang) && /female|samantha|zira|google/i.test(v.name)) || voices.find((v) => /en/i.test(v.lang))
+  const pick = voices.find((v) => v.lang === speechLang) || voices.find((v) => v.lang.startsWith(speechLang.split('-')[0]))
   if (pick) utter.voice = pick
   window.speechSynthesis.speak(utter)
 }
@@ -111,7 +93,9 @@ export default function MinionGuide() {
   const [tourIndex, setTourIndex] = useState<number | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
-  const tip = PAGE_TIPS[location.pathname]
+  const lang = getLang()
+  const tip = getTip(lang, location.pathname)
+  const tourSteps = getTour(lang)
 
   const say = (text: string) => {
     if (voiceOn) {
@@ -133,7 +117,7 @@ export default function MinionGuide() {
   // Auto-speak tour step when it changes.
   useEffect(() => {
     if (tourIndex === null) return
-    const step = TOUR_STEPS[tourIndex]
+    const step = tourSteps[tourIndex]
     if (!step) return
     if (location.pathname !== step.path) navigate(step.path)
     const text = `${step.title}. ${step.text}`
@@ -148,7 +132,7 @@ export default function MinionGuide() {
     setMsgs((m) => [...m, { role: 'user', text: q }])
     setBusy(true)
     try {
-      const res = await askGuide(q, location.pathname, 'en')
+      const res = await askGuide(q, location.pathname, lang)
       setMsgs((m) => [...m, { role: 'minion', text: res.answer }])
       say(res.answer)
     } catch (e: any) {
@@ -167,7 +151,7 @@ export default function MinionGuide() {
 
   const nextStep = () => {
     if (tourIndex === null) return
-    if (tourIndex + 1 >= TOUR_STEPS.length) {
+    if (tourIndex + 1 >= tourSteps.length) {
       setTourIndex(null)
       const t = 'Tour complete! You are ready to sell. Ask me anything.'
       setMsgs((m) => [...m, { role: 'minion', text: t }])
@@ -221,7 +205,7 @@ export default function MinionGuide() {
             }}
           >
             <MinionAvatar size={32} speaking={speaking} />
-            <span>Minion Guide {tourIndex !== null ? `(Step ${tourIndex + 1}/${TOUR_STEPS.length})` : ''}</span>
+            <span>Minion Guide {tourIndex !== null ? `(Step ${tourIndex + 1}/${tourSteps.length})` : ''}</span>
             <button
               onClick={toggleVoice}
               title={voiceOn ? 'Mute voice' : 'Enable voice'}
@@ -239,14 +223,14 @@ export default function MinionGuide() {
 
           {tourIndex !== null && (
             <div style={{ padding: '8px 12px', background: '#FFF7E0', borderBottom: '1px solid #f0e6c8', fontSize: 13 }}>
-              <strong>{TOUR_STEPS[tourIndex].title}</strong>
-              <div style={{ marginTop: 4 }}>{TOUR_STEPS[tourIndex].text}</div>
+              <strong>{tourSteps[tourIndex].title}</strong>
+              <div style={{ marginTop: 4 }}>{tourSteps[tourIndex].text}</div>
               <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
                 <button
                   onClick={nextStep}
                   style={{ background: '#005454', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 13 }}
                 >
-                  {tourIndex + 1 >= TOUR_STEPS.length ? 'Finish' : 'Next step'}
+                  {tourIndex + 1 >= tourSteps.length ? 'Finish' : 'Next step'}
                 </button>
                 <button
                   onClick={endTour}

@@ -23,7 +23,7 @@ Rules:
 - Give practical, step-by-step advice.
 - Never invent prices; suggest ranges and let the artisan decide.
 - If the question is unrelated to selling crafts, politely steer back.
-- Reply in the requested language when possible (en/hi/ta/te/etc.).
+- Always reply in the language indicated by the language code (hi, ta, te, bn, mr, or en). Use that language's script. If unsure, reply in English.
 """
 
 

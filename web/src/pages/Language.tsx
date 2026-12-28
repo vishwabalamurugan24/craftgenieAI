@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { setLang } from '../lib/language'
 
 type Lang = {
   code: string
@@ -101,7 +102,10 @@ export default function Language() {
       <footer className="pt-gutter-sm">
         <button
           type="button"
-          onClick={() => navigate('/welcome')}
+          onClick={() => {
+            setLang(selected.code as any)
+            navigate('/welcome')
+          }}
           className="w-full min-h-[52px] px-gutter-xl py-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_8px_20px_-4px_rgba(0,84,84,0.35)] inline-flex items-center justify-center gap-gutter-sm hover:bg-light-primary-container"
         >
           <span className="font-label text-label-lg">Continue in {selected.native}</span>
