@@ -11,16 +11,17 @@ import {
 import { MaterialIcons } from '@expo/vector-icons';
 import { CartItem, getCartItems } from '../utils/cartStore';
 import { supabase } from '../utils/supabase';
+import { useStrings } from '../utils/i18n';
 
 const COLORS = {
-  primary: '#141558',
+  primary: '#005454',
   onPrimary: '#FFFFFF',
-  surface: '#FFF8F3',
+  surface: '#F7FAF9',
   surfaceContainerLowest: '#FFFFFF',
-  surfaceContainerLow: '#FBF2EA',
-  onSurface: '#1F1B17',
-  onSurfaceVariant: '#464650',
-  outlineVariant: '#C7C5D2',
+  surfaceContainerLow: '#F1F4F3',
+  onSurface: '#181C1C',
+  onSurfaceVariant: '#3E4948',
+  outlineVariant: '#BEC9C8',
 };
 
 // Formats 1970 as 1,970 and 125000 as 1,25,000.
@@ -33,6 +34,7 @@ function formatRupees(amount: number) {
 }
 
 export default function ShoppingCartScreen({ navigation, route }: any) {
+  const t = useStrings();
   const [items, setItems] = useState<CartItem[]>(() => getCartItems());
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -58,14 +60,12 @@ export default function ShoppingCartScreen({ navigation, route }: any) {
       navigation?.navigate('BuyerAuth', {
         product: items[0],
         total: subtotal,
-        t: route?.params?.t,
       });
       return;
     }
     navigation?.navigate('Checkout', {
       product: items[0],
       total: subtotal,
-      t: route?.params?.t,
     });
   };
 
@@ -78,11 +78,11 @@ export default function ShoppingCartScreen({ navigation, route }: any) {
             style={styles.roundButton}
             onPress={() => navigation?.goBack()}
             activeOpacity={0.7}
-            accessibilityLabel="Back to store"
+            accessibilityLabel={t.backToStore}
           >
             <MaterialIcons name="arrow-back" size={24} color={COLORS.onSurface} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Your Cart ({itemCount})</Text>
+          <Text style={styles.headerTitle}>{`${t.cartTitle} (${itemCount})`}</Text>
           <View style={styles.headerSpacer} />
         </View>
 
@@ -90,13 +90,13 @@ export default function ShoppingCartScreen({ navigation, route }: any) {
           {items.length === 0 ? (
             <View style={styles.emptyBox}>
               <MaterialIcons name="shopping-cart" size={48} color={COLORS.onSurfaceVariant} />
-              <Text style={styles.emptyTitle}>Your cart is empty</Text>
-              <Text style={styles.emptyText}>Browse the Craft Store and add a handmade craft.</Text>
+              <Text style={styles.emptyTitle}>{t.cartEmptyTitle}</Text>
+              <Text style={styles.emptyText}>{t.cartEmptyText}</Text>
             </View>
           ) : (
             <>
               {/* Cart items */}
-              <View style={styles.itemList} accessibilityLabel="Cart items">
+              <View style={styles.itemList} accessibilityLabel={t.cartItems}>
                 {items.map((item) => (
                   <View key={item.id} style={styles.itemCard}>
                     <View style={styles.itemImageWrap}>
@@ -111,7 +111,7 @@ export default function ShoppingCartScreen({ navigation, route }: any) {
                         {item.title}
                       </Text>
                       {item.artisan ? (
-                        <Text style={styles.itemArtisan}>By {item.artisan}</Text>
+                        <Text style={styles.itemArtisan}>{`${t.cartBy} ${item.artisan}`}</Text>
                       ) : null}
                       <Text style={styles.itemPrice}>₹ {formatRupees(item.price)}</Text>
                       <View style={styles.itemControls}>
@@ -120,7 +120,7 @@ export default function ShoppingCartScreen({ navigation, route }: any) {
                             style={styles.stepButton}
                             onPress={() => changeQty(item.id, -1)}
                             activeOpacity={0.7}
-                            accessibilityLabel={`Decrease ${item.title} quantity`}
+                            accessibilityLabel={`${t.cartDec} ${item.title}`}
                           >
                             <MaterialIcons name="remove" size={18} color={COLORS.onSurface} />
                           </TouchableOpacity>
@@ -129,7 +129,7 @@ export default function ShoppingCartScreen({ navigation, route }: any) {
                             style={styles.stepButton}
                             onPress={() => changeQty(item.id, 1)}
                             activeOpacity={0.7}
-                            accessibilityLabel={`Increase ${item.title} quantity`}
+                            accessibilityLabel={`${t.cartInc} ${item.title}`}
                           >
                             <MaterialIcons name="add" size={18} color={COLORS.onSurface} />
                           </TouchableOpacity>
@@ -138,7 +138,7 @@ export default function ShoppingCartScreen({ navigation, route }: any) {
                           style={styles.removeButton}
                           onPress={() => removeItem(item.id)}
                           activeOpacity={0.7}
-                          accessibilityLabel={`Remove ${item.title}`}
+                          accessibilityLabel={`${t.cartRemove} ${item.title}`}
                         >
                           <MaterialIcons name="delete-outline" size={22} color={COLORS.onSurfaceVariant} />
                         </TouchableOpacity>
@@ -150,18 +150,18 @@ export default function ShoppingCartScreen({ navigation, route }: any) {
 
               {/* Order summary */}
               <View style={styles.summaryCard}>
-                <Text style={styles.summaryTitle}>Order Summary</Text>
+                <Text style={styles.summaryTitle}>{t.cartOrderSummary}</Text>
                 <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>Subtotal</Text>
+                  <Text style={styles.summaryLabel}>{t.cartSubtotal}</Text>
                   <Text style={styles.summaryValue}>₹{formatRupees(subtotal)}</Text>
                 </View>
                 <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>Delivery</Text>
-                  <Text style={styles.summaryValue}>Free</Text>
+                  <Text style={styles.summaryLabel}>{t.cartDelivery}</Text>
+                  <Text style={styles.summaryValue}>{t.cartFree}</Text>
                 </View>
                 <View style={styles.divider} />
                 <View style={styles.summaryRow}>
-                  <Text style={styles.totalLabel}>Total</Text>
+                  <Text style={styles.totalLabel}>{t.cartTotal}</Text>
                   <Text style={styles.totalValue}>₹{formatRupees(subtotal)}</Text>
                 </View>
               </View>
@@ -176,20 +176,20 @@ export default function ShoppingCartScreen({ navigation, route }: any) {
               style={styles.primaryButton}
               onPress={handleCheckout}
               activeOpacity={0.85}
-              accessibilityLabel="Proceed to Checkout"
+              accessibilityLabel={t.cartProceed}
             >
               <MaterialIcons name="lock" size={24} color={COLORS.onPrimary} />
               <Text style={styles.primaryButtonText}>
-                Proceed to Checkout — ₹{formatRupees(subtotal)}
+                {`${t.cartProceed} — ₹${formatRupees(subtotal)}`}
               </Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
               style={styles.secondaryButton}
-              onPress={() => navigation?.navigate('Marketplace', { t: route?.params?.t })}
+              onPress={() => navigation?.navigate('Marketplace')}
               activeOpacity={0.85}
             >
-              <Text style={styles.secondaryButtonText}>Continue Shopping</Text>
+              <Text style={styles.secondaryButtonText}>{t.cartContinue}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     lineHeight: 26,
     fontWeight: '700',
     color: COLORS.onSurface,
@@ -270,20 +270,20 @@ const styles = StyleSheet.create({
   },
   itemTitle: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   itemArtisan: {
     fontSize: 14,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 18,
     color: COLORS.onSurfaceVariant,
   },
   itemPrice: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'FiraCode_500Medium',
     lineHeight: 22,
     fontWeight: '600',
     color: COLORS.primary,
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
     minWidth: 18,
     textAlign: 'center',
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'FiraCode_500Medium',
     lineHeight: 22,
     fontWeight: '600',
     color: COLORS.onSurface,
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   },
   summaryTitle: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     fontWeight: '700',
     color: COLORS.onSurface,
@@ -348,13 +348,13 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     color: COLORS.onSurfaceVariant,
   },
   summaryValue: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'FiraCode_500Medium',
     lineHeight: 22,
     fontWeight: '600',
     color: COLORS.onSurface,
@@ -366,14 +366,14 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   totalValue: {
     fontSize: 24,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'FiraCode_500Medium',
     lineHeight: 30,
     fontWeight: '700',
     color: COLORS.primary,
@@ -386,14 +386,14 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 20,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     lineHeight: 26,
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   emptyText: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     color: COLORS.onSurfaceVariant,
     textAlign: 'center',
@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 22,
     fontWeight: '700',
     color: COLORS.onPrimary,
@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 22,
     fontWeight: '700',
     color: COLORS.primary,

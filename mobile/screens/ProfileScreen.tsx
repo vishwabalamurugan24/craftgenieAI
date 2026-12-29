@@ -9,20 +9,21 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { getAppLanguage } from '../utils/languageStore';
+import { useStrings } from '../utils/i18n';
 import { supabase } from '../utils/supabase';
 
 const COLORS = {
-  primary: '#141558',
+  primary: '#005454',
   onPrimary: '#FFFFFF',
-  success: '#146C2E',
-  errorContainer: '#FFDAD5',
-  onErrorContainer: '#910809',
-  surface: '#FFF8F3',
-  surfaceContainerLow: '#FBF2EA',
+  success: '#1F6E43',
+  errorContainer: '#FFDAD6',
+  onErrorContainer: '#93000A',
+  surface: '#F7FAF9',
+  surfaceContainerLow: '#F1F4F3',
   surfaceContainerLowest: '#FFFFFF',
-  onSurface: '#1F1B17',
-  onSurfaceVariant: '#464650',
-  outlineVariant: '#C7C5D2',
+  onSurface: '#181C1C',
+  onSurfaceVariant: '#3E4948',
+  outlineVariant: '#BEC9C8',
 };
 
 const PROFILE = {
@@ -43,8 +44,9 @@ const LANGUAGE_LABELS: Record<string, string> = {
 
 export default function ProfileScreen({ navigation, route }: any) {
   const isPreview = route?.params?.preview === true;
-  const language = getAppLanguage() || 'hi';
-  const languageLabel = LANGUAGE_LABELS[language] || LANGUAGE_LABELS.hi;
+  const language = getAppLanguage() || 'en';
+  const languageLabel = LANGUAGE_LABELS[language] || LANGUAGE_LABELS.en;
+  const t = useStrings();
 
   const handleLogout = async () => {
     if (isPreview) {
@@ -72,7 +74,7 @@ export default function ProfileScreen({ navigation, route }: any) {
           >
             <MaterialIcons name="arrow-back" size={20} color={COLORS.onSurface} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>My Profile</Text>
+          <Text style={styles.headerTitle}>{t.pfTitle}</Text>
         </View>
 
         {/* Main Profile Content */}
@@ -99,7 +101,7 @@ export default function ProfileScreen({ navigation, route }: any) {
               <View style={styles.rowLeft}>
                 <MaterialIcons name="translate" size={20} color={COLORS.primary} />
                 <View style={styles.rowText}>
-                  <Text style={styles.rowTitle}>App Language</Text>
+                  <Text style={styles.rowTitle}>{t.pfLanguage}</Text>
                   <Text style={styles.rowSubtitle}>{languageLabel}</Text>
                 </View>
               </View>
@@ -110,8 +112,8 @@ export default function ProfileScreen({ navigation, route }: any) {
               <View style={styles.rowLeft}>
                 <MaterialIcons name="account-balance" size={20} color={COLORS.primary} />
                 <View style={styles.rowText}>
-                  <Text style={styles.rowTitle}>Bank / UPI Payouts</Text>
-                  <Text style={styles.rowSubtitle}>{PROFILE.payout}</Text>
+                  <Text style={styles.rowTitle}>{t.pfPayouts}</Text>
+                  <Text style={styles.rowSubtitle}>{t.pfPayoutValue}</Text>
                 </View>
               </View>
               <MaterialIcons name="verified" size={24} color={COLORS.success} />
@@ -125,8 +127,8 @@ export default function ProfileScreen({ navigation, route }: any) {
               <View style={styles.rowLeft}>
                 <MaterialIcons name="storefront" size={20} color={COLORS.primary} />
                 <View style={styles.rowText}>
-                  <Text style={styles.rowTitle}>Visit Craft Store</Text>
-                  <Text style={styles.rowSubtitle}>See how buyers view your products</Text>
+                  <Text style={styles.rowTitle}>{t.pfVisitStore}</Text>
+                  <Text style={styles.rowSubtitle}>{t.pfVisitStoreSub}</Text>
                 </View>
               </View>
               <MaterialIcons name="chevron-right" size={24} color={COLORS.onSurfaceVariant} />
@@ -142,7 +144,7 @@ export default function ProfileScreen({ navigation, route }: any) {
             activeOpacity={0.85}
           >
             <MaterialIcons name="logout" size={20} color={COLORS.onErrorContainer} />
-            <Text style={styles.logoutText}>Log Out</Text>
+            <Text style={styles.logoutText}>{t.pfLogout}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -180,7 +182,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     lineHeight: 26,
     fontWeight: '700',
     color: COLORS.onSurface,
@@ -214,14 +216,14 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 20,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     lineHeight: 26,
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   phone: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 22,
     fontWeight: '600',
     color: COLORS.onSurfaceVariant,
@@ -229,7 +231,7 @@ const styles = StyleSheet.create({
   },
   location: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     color: COLORS.onSurfaceVariant,
   },
@@ -258,14 +260,14 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   rowSubtitle: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     color: COLORS.onSurfaceVariant,
   },
@@ -285,7 +287,7 @@ const styles = StyleSheet.create({
   },
   logoutText: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 22,
     fontWeight: '700',
     color: COLORS.onErrorContainer,

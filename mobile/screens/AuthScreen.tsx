@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -10,20 +10,22 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { supabase } from '../utils/supabase';
+import { setRole } from '../utils/roleStore';
+import { useStrings } from '../utils/i18n';
 
 const COLORS = {
-  primary: '#141558',
+  primary: '#005454',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#2B2D6E',
+  primaryContainer: '#0D6E6E',
   onPrimaryContainer: '#FFFFFF',
-  secondaryContainer: '#FFDBD1',
-  onSecondaryContainer: '#5E1600',
-  surface: '#FFF8F3',
-  surfaceContainerLow: '#FBF2EA',
+  secondaryContainer: '#FD9839',
+  onSecondaryContainer: '#693600',
+  surface: '#F7FAF9',
+  surfaceContainerLow: '#F1F4F3',
   surfaceContainerLowest: '#FFFFFF',
-  onSurface: '#1F1B17',
-  onSurfaceVariant: '#464650',
-  outlineVariant: '#C7C5D2',
+  onSurface: '#181C1C',
+  onSurfaceVariant: '#3E4948',
+  outlineVariant: '#BEC9C8',
 };
 
 type Mode = 'register' | 'login';
@@ -32,6 +34,13 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
 
 export default function AuthScreen({ navigation, route }: any) {
+  // This is the seller sign-in flow.
+  useEffect(() => {
+    setRole('seller');
+  }, []);
+
+  const t = useStrings();
+
   const [mode, setMode] = useState<Mode>(route?.params?.mode === 'login' ? 'login' : 'register');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -64,23 +73,23 @@ export default function AuthScreen({ navigation, route }: any) {
       return;
     }
     if (!EMAIL_PATTERN.test(cleanEmail)) {
-      setError('Enter a valid email address.');
+      setError(t.errEmail);
       return;
     }
     if (isRegister && password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Use a password with at least ${MIN_PASSWORD_LENGTH} characters.`);
+      setError(t.errPwLength);
       return;
     }
     if (!isRegister && password.length === 0) {
-      setError('Enter your password.');
+      setError(t.errPwEmpty);
       return;
     }
     if (isRegister && !name.trim()) {
-      setError('Enter your name.');
+      setError(t.errName);
       return;
     }
     if (isRegister && phoneDigits.length !== 10) {
-      setError('Enter a valid 10-digit mobile number.');
+      setError(t.errPhone);
       return;
     }
 
@@ -96,18 +105,18 @@ export default function AuthScreen({ navigation, route }: any) {
         });
         if (signUpError) {
           if (/already registered|already exists/i.test(signUpError.message)) {
-            setError('This email already has an account. Choose Login.');
+            setError(t.errAlreadyRegistered);
           } else {
             setError(signUpError.message);
           }
           return;
         }
         if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-          setError('This email already has an account. Choose Login.');
+          setError(t.errAlreadyRegistered);
           return;
         }
         if (!data.session) {
-          setNotice('Check your email to confirm your account, then log in.');
+          setNotice(t.noticeConfirm);
           setMode('login');
           setPassword('');
           return;
@@ -122,9 +131,9 @@ export default function AuthScreen({ navigation, route }: any) {
       });
       if (signInError || !data.session) {
         if (/invalid login credentials/i.test(signInError?.message || '')) {
-          setError('Wrong email or password.');
+          setError(t.errWrongCreds);
         } else {
-          setError(signInError?.message || 'Could not log in.');
+          setError(signInError?.message || t.errLogin);
         }
         return;
       }
@@ -140,7 +149,7 @@ export default function AuthScreen({ navigation, route }: any) {
         });
       }
     } catch (e: any) {
-      setError('Could not reach the server. Check your internet connection.');
+      setError(t.errNetwork);
     } finally {
       setIsLoading(false);
     }
@@ -157,7 +166,7 @@ export default function AuthScreen({ navigation, route }: any) {
         >
           <MaterialIcons name="arrow-back" size={24} color={COLORS.onSurface} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Account Setup</Text>
+        <Text style={styles.headerTitle}>{t.accountSetup}</Text>
         <View style={styles.headerSpacer} />
       </View>
 
@@ -171,7 +180,7 @@ export default function AuthScreen({ navigation, route }: any) {
             activeOpacity={0.85}
           >
             <Text style={[styles.toggleText, isRegister ? styles.toggleTextActive : styles.toggleTextInactive]}>
-              Create Account
+              {t.createAccount}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -180,26 +189,24 @@ export default function AuthScreen({ navigation, route }: any) {
             activeOpacity={0.85}
           >
             <Text style={[styles.toggleText, !isRegister ? styles.toggleTextActive : styles.toggleTextInactive]}>
-              Login
+              {t.login}
             </Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.headlineBlock}>
           <Text style={styles.title}>
-            {isRegister ? 'Join CraftGenie' : 'Welcome back!'}
+            {isRegister ? t.joinCraftGenie : t.welcomeBack}
           </Text>
           <Text style={styles.subtitle}>
-            {isRegister
-              ? 'Create your account with your email and a password.'
-              : 'Log in with your email and password.'}
+            {isRegister ? t.authRegSub : t.authLoginSub}
           </Text>
         </View>
 
         <View style={styles.form}>
           {/* Email */}
           <View style={styles.fieldBlock}>
-            <Text style={styles.fieldLabel}>Email Address</Text>
+            <Text style={styles.fieldLabel}>{t.emailAddress}</Text>
             <TextInput
               style={styles.input}
               value={email}
@@ -216,13 +223,13 @@ export default function AuthScreen({ navigation, route }: any) {
 
           {/* Password */}
           <View style={styles.fieldBlock}>
-            <Text style={styles.fieldLabel}>Password</Text>
+            <Text style={styles.fieldLabel}>{t.passwordLabel}</Text>
             <View style={styles.passwordRow}>
               <TextInput
                 style={styles.passwordInput}
                 value={password}
                 onChangeText={setPassword}
-                placeholder={isRegister ? `At least ${MIN_PASSWORD_LENGTH} characters` : 'Enter your password'}
+                placeholder={isRegister ? t.pwPlaceholderReg : t.pwPlaceholderLogin}
                 placeholderTextColor={COLORS.onSurfaceVariant}
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
@@ -244,7 +251,7 @@ export default function AuthScreen({ navigation, route }: any) {
               </TouchableOpacity>
             </View>
             {isRegister ? (
-              <Text style={styles.helperText}>Your password is never shared with anyone.</Text>
+              <Text style={styles.helperText}>{t.pwHelper}</Text>
             ) : null}
           </View>
 
@@ -253,19 +260,19 @@ export default function AuthScreen({ navigation, route }: any) {
             <View style={styles.registerFields}>
               {/* Name */}
               <View style={styles.fieldBlock}>
-                <Text style={styles.fieldLabel}>Your Name</Text>
+                <Text style={styles.fieldLabel}>{t.yourName}</Text>
                 <TextInput
                   style={styles.input}
                   value={name}
                   onChangeText={setName}
-                  placeholder="Speak or type your name"
+                  placeholder={t.namePlaceholder}
                   placeholderTextColor={COLORS.onSurfaceVariant}
                 />
               </View>
 
               {/* Mobile number for profile contact */}
               <View style={styles.fieldBlock}>
-                <Text style={styles.fieldLabel}>Mobile Number (for buyer contact)</Text>
+                <Text style={styles.fieldLabel}>{t.mobileNumber}</Text>
                 <View style={styles.phoneInputWrap}>
                   <Text style={styles.phonePrefix}>+91</Text>
                   <TextInput
@@ -300,7 +307,7 @@ export default function AuthScreen({ navigation, route }: any) {
           ) : (
             <>
               <Text style={styles.primaryButtonText}>
-                {isRegister ? 'Create Account' : 'Login'}
+                {isRegister ? t.createAccount : t.login}
               </Text>
               <MaterialIcons name="check-circle" size={24} color={COLORS.onPrimary} />
             </>
@@ -312,7 +319,7 @@ export default function AuthScreen({ navigation, route }: any) {
           onPress={() => navigation?.navigate('Home')}
           activeOpacity={0.7}
         >
-          <Text style={styles.skipButtonText}>Skip for now — Browse First</Text>
+          <Text style={styles.skipButtonText}>{t.skipForNow}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -344,7 +351,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.onSurface,
   },
@@ -379,7 +386,7 @@ const styles = StyleSheet.create({
   },
   toggleText: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
   },
   toggleTextActive: {
@@ -393,14 +400,14 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     lineHeight: 30,
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   subtitle: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     color: COLORS.onSurfaceVariant,
   },
@@ -412,7 +419,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 14,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.onSurface,
   },
@@ -425,7 +432,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: COLORS.outlineVariant,
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     color: COLORS.onSurface,
   },
   passwordRow: {
@@ -442,7 +449,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: COLORS.outlineVariant,
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     color: COLORS.onSurface,
   },
   eyeButton: {
@@ -457,7 +464,7 @@ const styles = StyleSheet.create({
   },
   helperText: {
     fontSize: 13,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 18,
     color: COLORS.onSurfaceVariant,
   },
@@ -470,7 +477,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 12,
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '600',
     color: COLORS.onSurfaceVariant,
     zIndex: 1,
@@ -485,7 +492,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: COLORS.outlineVariant,
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '600',
     color: COLORS.onSurface,
   },
@@ -512,7 +519,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.onPrimary,
   },
@@ -521,13 +528,13 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 14,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '600',
-    color: '#B4271F',
+    color: '#BA1A1A',
   },
   noticeText: {
     fontSize: 14,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '600',
     color: COLORS.primary,
   },
@@ -541,7 +548,7 @@ const styles = StyleSheet.create({
   },
   skipButtonText: {
     fontSize: 14,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.primary,
   },

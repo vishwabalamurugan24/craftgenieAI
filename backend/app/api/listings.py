@@ -11,11 +11,13 @@ router = APIRouter(prefix="/api/listings", tags=["listings"])
 
 BUCKET = "craft-media"
 
-
 class ListingCreate(BaseModel):
     title: str = Field(min_length=3, max_length=120)
     description_en: str
     description_hi: str = ""
+    language: str = "en"
+    title_local: str = ""
+    description_local: str = ""
     price: float = Field(gt=0)
     image_base64: str
     tags: list[str] = []
@@ -26,6 +28,9 @@ class ListingUpdate(BaseModel):
     title: Optional[str] = None
     description_en: Optional[str] = None
     description_hi: Optional[str] = None
+    language: Optional[str] = None
+    title_local: Optional[str] = None
+    description_local: Optional[str] = None
     price: Optional[float] = None
     image_base64: Optional[str] = None
     tags: Optional[list[str]] = None
@@ -89,6 +94,9 @@ async def create_listing(req: ListingCreate):
                     "title": req.title,
                     "description_en": req.description_en,
                     "description_hi": req.description_hi,
+                    "language": req.language or "en",
+                    "title_local": req.title_local,
+                    "description_local": req.description_local,
                     "price": req.price,
                     "image_url": image_url,
                     "status": req.status,
@@ -128,6 +136,12 @@ async def update_listing(listing_id: str, req: ListingUpdate):
             patch["description_en"] = req.description_en
         if req.description_hi is not None:
             patch["description_hi"] = req.description_hi
+        if req.language is not None:
+            patch["language"] = req.language
+        if req.title_local is not None:
+            patch["title_local"] = req.title_local
+        if req.description_local is not None:
+            patch["description_local"] = req.description_local
         if req.price is not None:
             patch["price"] = req.price
         if req.tags is not None:

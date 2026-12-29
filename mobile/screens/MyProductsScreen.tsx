@@ -15,29 +15,30 @@ import { MaterialIcons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 
 import { BACKEND_URL } from '../utils/config';
-import { buildListingText } from '../utils/listingText';
-import { TRANSLATIONS } from '../utils/translations';
+import { buildListingText, listingDescription, listingTitle } from '../utils/listingText';
+import { useStrings } from '../utils/i18n';
+import { getAppLanguage } from '../utils/languageStore';
 
 const COLORS = {
-  primary: '#141558',
+  primary: '#005454',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#2B2D6E',
+  primaryContainer: '#0D6E6E',
   onPrimaryContainer: '#FFFFFF',
-  secondary: '#A53C1A',
-  secondaryContainer: '#FFDBD1',
-  onSecondaryContainer: '#5E1600',
-  successContainer: '#D7F5DD',
-  onSuccessContainer: '#0B461C',
-  errorContainer: '#FFDAD5',
-  onErrorContainer: '#910809',
-  surface: '#FFF8F3',
-  surfaceContainer: '#F5ECE5',
-  surfaceContainerLow: '#FBF2EA',
+  secondary: '#904D00',
+  secondaryContainer: '#FD9839',
+  onSecondaryContainer: '#693600',
+  successContainer: '#D3F3DF',
+  onSuccessContainer: '#0B3B21',
+  errorContainer: '#FFDAD6',
+  onErrorContainer: '#93000A',
+  surface: '#F7FAF9',
+  surfaceContainer: '#EBEEEE',
+  surfaceContainerLow: '#F1F4F3',
   surfaceContainerLowest: '#FFFFFF',
-  surfaceVariant: '#E4E1EE',
-  onSurface: '#1F1B17',
-  onSurfaceVariant: '#464650',
-  outlineVariant: '#C7C5D2',
+  surfaceVariant: '#DAE5E4',
+  onSurface: '#181C1C',
+  onSurfaceVariant: '#3E4948',
+  outlineVariant: '#BEC9C8',
 };
 
 const CLEANED_IMAGE =
@@ -46,6 +47,9 @@ const CLEANED_IMAGE =
 type Listing = {
   id: string;
   title: string;
+  language?: string;
+  title_local?: string;
+  description_local?: string;
   price: number;
   description_en: string;
   description_hi?: string;
@@ -55,17 +59,21 @@ type Listing = {
 };
 
 export default function MyProductsScreen({ navigation, route }: any) {
-  const t = route?.params?.t || TRANSLATIONS.en;
+  const t = useStrings();
+  const lang = getAppLanguage() || 'en';
   const isPreview = route?.params?.preview === true;
   const [products, setProducts] = useState<Listing[]>(
     isPreview
       ? [
           {
             id: 'preview-product',
-            title: 'Handwoven cotton scarf',
+            title: t.mpPreviewTitle,
+            language: lang,
+            title_local: t.mpPreviewTitle,
+            description_local: t.mpPreviewDesc,
             price: 650,
-            description_en: 'Soft cotton scarf finished with natural dyes.',
-            description_hi: 'प्राकृतिक रंगों से तैयार मुलायम सूती स्कार्फ।',
+            description_en: t.mpPreviewDesc,
+            description_hi: t.mpPreviewDesc,
             status: 'active',
             tags: ['handwoven', 'cotton'],
             image_url: CLEANED_IMAGE,
@@ -90,7 +98,7 @@ export default function MyProductsScreen({ navigation, route }: any) {
       setProducts([...(drafts.listings || []), ...(active.listings || [])]);
     } catch (error) {
       console.error(error);
-      Alert.alert('Network Error', 'Could not load your products.');
+      Alert.alert(t.netErrTitle, t.mpNetworkErrBody);
     } finally {
       setLoading(false);
     }
@@ -110,7 +118,7 @@ export default function MyProductsScreen({ navigation, route }: any) {
         tags: item.tags,
       })
     );
-    Alert.alert('Copied', 'Paste this text into eSARAS or Indiahandmade.');
+    Alert.alert(t.mpCopiedTitle, t.mpCopiedBody);
   };
 
   const publish = async (item: Listing) => {
@@ -118,28 +126,28 @@ export default function MyProductsScreen({ navigation, route }: any) {
       setBusyId(item.id);
       const response = await fetch(`${BACKEND_URL}/api/listings/${item.id}/publish`, { method: 'POST' });
       if (!response.ok) {
-        let message = 'Could not publish.';
+        let message = t.mpErrPublish;
         try {
           const error = await response.json();
           message = error.detail || message;
         } catch (e) {
           // ignore
         }
-        Alert.alert('Publish failed', message);
+        Alert.alert(t.mpPublishFailed, message);
         return;
       }
       await fetchProducts();
     } catch (error) {
-      Alert.alert('Network Error', 'Could not connect to the server.');
+      Alert.alert(t.netErrTitle, t.netErrConnect);
     } finally {
       setBusyId(null);
     }
   };
 
   const deleteItem = (item: Listing) => {
-    Alert.alert('Delete', `Delete ${item.title}?`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => Alert.alert('Not wired', 'Delete is not wired yet.') },
+    Alert.alert(t.mpDeleteTitle, t.mpDeleteConfirm, [
+      { text: t.mpCancel, style: 'cancel' },
+      { text: t.mpDeleteTitle, style: 'destructive', onPress: () => Alert.alert(t.mpNotWiredTitle, t.mpNotWiredBody) },
     ]);
   };
 
@@ -153,9 +161,9 @@ export default function MyProductsScreen({ navigation, route }: any) {
   const isDraft = (item: Listing) => item.status === 'draft';
 
   const badgeFor = (item: Listing) => {
-    if (isDraft(item)) return { label: 'Draft', variant: 'draft' as const };
-    if (item.status === 'active') return { label: 'Published', variant: 'published' as const };
-    return { label: 'Live on eSARAS', variant: 'live' as const };
+    if (isDraft(item)) return { label: t.badgeDraft, variant: 'draft' as const };
+    if (item.status === 'active') return { label: t.badgePublished, variant: 'published' as const };
+    return { label: t.badgeLiveEsaras, variant: 'live' as const };
   };
 
   const filtered = products.filter((p) => {
@@ -212,9 +220,9 @@ export default function MyProductsScreen({ navigation, route }: any) {
 
       <View style={styles.main}>
         <View style={styles.titleRow}>
-          <Text style={styles.pageTitle}>My Listings</Text>
+          <Text style={styles.pageTitle}>{t.navMyListings}</Text>
           <TouchableOpacity style={styles.toggleButton} onPress={toggleDetail} activeOpacity={0.85}>
-            <Text style={styles.toggleButtonText}>{showDetail ? 'Back to List' : 'View Selected Detail'}</Text>
+            <Text style={styles.toggleButtonText}>{showDetail ? t.mpBackToList : t.mpViewDetail}</Text>
           </TouchableOpacity>
         </View>
 
@@ -228,21 +236,21 @@ export default function MyProductsScreen({ navigation, route }: any) {
                 onPress={() => setFilter('all')}
                 activeOpacity={0.85}
               >
-                <Text style={[styles.filterText, filter === 'all' && styles.filterTextActive]}>All ({counts.all})</Text>
+                <Text style={[styles.filterText, filter === 'all' && styles.filterTextActive]}>{`${t.mpFilterAll} (${counts.all})`}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.filterPill, filter === 'live' && styles.filterPillActive]}
                 onPress={() => setFilter('live')}
                 activeOpacity={0.85}
               >
-                <Text style={[styles.filterText, filter === 'live' && styles.filterTextActive]}>Live ({counts.live})</Text>
+                <Text style={[styles.filterText, filter === 'live' && styles.filterTextActive]}>{`${t.mpFilterLive} (${counts.live})`}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.filterPill, filter === 'draft' && styles.filterPillActive]}
                 onPress={() => setFilter('draft')}
                 activeOpacity={0.85}
               >
-                <Text style={[styles.filterText, filter === 'draft' && styles.filterTextActive]}>Draft ({counts.draft})</Text>
+                <Text style={[styles.filterText, filter === 'draft' && styles.filterTextActive]}>{`${t.badgeDraft} (${counts.draft})`}</Text>
               </TouchableOpacity>
             </View>
 
@@ -259,7 +267,7 @@ export default function MyProductsScreen({ navigation, route }: any) {
                   >
                     <Image source={{ uri: item.image_url || CLEANED_IMAGE }} style={styles.cardImage} />
                     <View style={styles.cardText}>
-                      <Text style={styles.cardTitle} numberOfLines={1}>{item.title}</Text>
+                      <Text style={styles.cardTitle} numberOfLines={1}>{listingTitle(item, lang)}</Text>
                       <Text style={styles.cardPrice}>₹{item.price}</Text>
                       <View
                         style={[
@@ -295,7 +303,7 @@ export default function MyProductsScreen({ navigation, route }: any) {
                 <Image source={{ uri: selected.image_url || CLEANED_IMAGE }} style={styles.detailImage} />
                 <View style={styles.detailText}>
                   <View style={styles.detailHeader}>
-                    <Text style={styles.detailTitle}>{selected.title}</Text>
+                    <Text style={styles.detailTitle}>{listingTitle(selected, lang)}</Text>
                     <View
                       style={[
                         styles.badge,
@@ -317,12 +325,12 @@ export default function MyProductsScreen({ navigation, route }: any) {
                     </View>
                   </View>
                   <Text style={styles.detailPrice}>₹{selected.price}</Text>
-                  <Text style={styles.detailDesc}>{selected.description_en}</Text>
+                  <Text style={styles.detailDesc}>{listingDescription(selected, lang)}</Text>
                 </View>
                 <View style={styles.detailActions}>
                   <TouchableOpacity style={styles.actionBtn} activeOpacity={0.85}>
                     <MaterialIcons name="edit" size={18} color={COLORS.onPrimary} />
-                    <Text style={styles.actionBtnText}>Edit</Text>
+                    <Text style={styles.actionBtnText}>{t.mpEdit}</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[styles.actionBtn, styles.republishBtn]}
@@ -335,7 +343,7 @@ export default function MyProductsScreen({ navigation, route }: any) {
                     ) : (
                       <>
                         <MaterialIcons name="publish" size={18} color={COLORS.onSecondaryContainer} />
-                        <Text style={styles.republishText}>Re-publish</Text>
+                        <Text style={styles.republishText}>{t.mpRepublish}</Text>
                       </>
                     )}
                   </TouchableOpacity>
@@ -345,7 +353,7 @@ export default function MyProductsScreen({ navigation, route }: any) {
                     activeOpacity={0.85}
                   >
                     <MaterialIcons name="delete" size={18} color={COLORS.onErrorContainer} />
-                    <Text style={styles.deleteText}>Delete</Text>
+                    <Text style={styles.deleteText}>{t.mpDeleteTitle}</Text>
                   </TouchableOpacity>
                 </View>
                 <View style={styles.copyRow}>
@@ -355,7 +363,7 @@ export default function MyProductsScreen({ navigation, route }: any) {
                     activeOpacity={0.85}
                   >
                     <MaterialIcons name="content-copy" size={18} color={COLORS.onSecondaryContainer} />
-                    <Text style={styles.copyButtonText}>Copy Text</Text>
+                    <Text style={styles.copyButtonText}>{t.copyText}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -368,15 +376,15 @@ export default function MyProductsScreen({ navigation, route }: any) {
       <View style={styles.bottomNav}>
         <TouchableOpacity style={styles.navItem} onPress={goHome} activeOpacity={0.7}>
           <MaterialIcons name="home" size={24} color={COLORS.onSurfaceVariant} />
-          <Text style={styles.navLabel}>Home</Text>
+          <Text style={styles.navLabel}>{t.navHome}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItemActive} activeOpacity={0.7}>
           <MaterialIcons name="inventory-2" size={24} color={COLORS.primary} />
-          <Text style={styles.navLabelActive}>My Listings</Text>
+          <Text style={styles.navLabelActive}>{t.navMyListings}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem} onPress={() => setHelpOpen(true)} activeOpacity={0.7}>
           <MaterialIcons name="help" size={24} color={COLORS.secondary} />
-          <Text style={styles.navLabelHelp}>Help (Voice)</Text>
+          <Text style={styles.navLabelHelp}>{t.helpVoice}</Text>
         </TouchableOpacity>
       </View>
 
@@ -388,18 +396,18 @@ export default function MyProductsScreen({ navigation, route }: any) {
               <View style={styles.modalIcon}>
                 <MaterialIcons name="volume-up" size={20} color={COLORS.onSecondaryContainer} />
               </View>
-              <Text style={styles.modalTitle}>Voice Guide (Hindi)</Text>
+              <Text style={styles.modalTitle}>{t.helpTitle}</Text>
               <TouchableOpacity style={styles.modalClose} onPress={() => setHelpOpen(false)} activeOpacity={0.7}>
                 <MaterialIcons name="close" size={24} color={COLORS.onSurface} />
               </TouchableOpacity>
             </View>
             <View style={styles.modalSteps}>
-              <Text style={styles.stepItem}>1. Tap any product card to see its full details.</Text>
-              <Text style={styles.stepItem}>2. Tap Edit to update photo, voice, or price.</Text>
-              <Text style={styles.stepItem}>3. Drafts are saved automatically even offline.</Text>
+              <Text style={styles.stepItem}>{t.mpHelpStep1}</Text>
+              <Text style={styles.stepItem}>{t.mpHelpStep2}</Text>
+              <Text style={styles.stepItem}>{t.mpHelpStep3}</Text>
             </View>
             <TouchableOpacity style={styles.modalButton} onPress={() => setHelpOpen(false)} activeOpacity={0.85}>
-              <Text style={styles.modalButtonText}>Got It</Text>
+              <Text style={styles.modalButtonText}>{t.gotIt}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -435,7 +443,7 @@ const styles = StyleSheet.create({
   cardImage: { width: 80, height: 80, borderRadius: 8, backgroundColor: COLORS.surfaceContainerLow },
   cardText: { flex: 1, minWidth: 0, gap: 2 },
   cardTitle: { fontSize: 18, fontWeight: '700', color: COLORS.onSurface },
-  cardPrice: { fontSize: 16, fontWeight: '600', color: COLORS.primary },
+  cardPrice: { fontSize: 16, fontFamily: 'FiraCode_500Medium', fontWeight: '600', color: COLORS.primary },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9999 },
   badgeDraft: { backgroundColor: COLORS.secondaryContainer },
   badgePublished: { backgroundColor: COLORS.successContainer },
@@ -449,7 +457,7 @@ const styles = StyleSheet.create({
   detailText: { gap: 4 },
   detailHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   detailTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: COLORS.onSurface },
-  detailPrice: { fontSize: 16, fontWeight: '600', color: COLORS.primary },
+  detailPrice: { fontSize: 16, fontFamily: 'FiraCode_500Medium', fontWeight: '600', color: COLORS.primary },
   detailDesc: { fontSize: 16, color: COLORS.onSurfaceVariant },
   detailActions: { flexDirection: 'row', gap: 8 },
   actionBtn: { flex: 1, minHeight: 48, borderRadius: 12, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 },

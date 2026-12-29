@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, ActivityIndicator } from 'react-native';
 import { supabase } from '../utils/supabase';
-import { TRANSLATIONS } from '../utils/translations';
+import { useStrings } from '../utils/i18n';
 
 export default function ProfileSetupScreen({ navigation, route }: any) {
   const phone = route.params?.phone || '';
@@ -11,13 +11,14 @@ export default function ProfileSetupScreen({ navigation, route }: any) {
   const [craft, setCraft] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const t = useStrings();
 
   const saveProfile = async () => {
     if (isPreview) return;
     setError('');
 
     if (!name || !village || !craft) {
-      setError('Please fill in all fields.');
+      setError(t.errFillAll);
       return;
     }
 
@@ -27,7 +28,7 @@ export default function ProfileSetupScreen({ navigation, route }: any) {
       const { data: { user } } = await supabase.auth.getUser();
 
       if (!user) {
-        setError('User not found. Please login again.');
+        setError(t.errUserNotFound);
         setIsLoading(false);
         return;
       }
@@ -52,19 +53,19 @@ export default function ProfileSetupScreen({ navigation, route }: any) {
 
       navigation.replace('Home');
     } catch (e: any) {
-      setError('Could not reach the server. Check your internet connection.');
+      setError(t.errNetwork);
       setIsLoading(false);
     }
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>Create your Profile</Text>
-      <Text style={styles.subtitle}>Tell the buyers about yourself</Text>
+      <Text style={styles.title}>{t.profileTitle}</Text>
+      <Text style={styles.subtitle}>{t.profileSub}</Text>
 
-      <TextInput style={styles.input} placeholder="Your Name (e.g. Ramesh)" value={name} onChangeText={setName} />
-      <TextInput style={styles.input} placeholder="Your Village / City" value={village} onChangeText={setVillage} />
-      <TextInput style={styles.input} placeholder="Craft Type (e.g. Weaver, Potter)" value={craft} onChangeText={setCraft} />
+      <TextInput style={styles.input} placeholder={t.yourName} value={name} onChangeText={setName} />
+      <TextInput style={styles.input} placeholder={t.villagePlaceholder} value={village} onChangeText={setVillage} />
+      <TextInput style={styles.input} placeholder={t.craftPlaceholder} value={craft} onChangeText={setCraft} />
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -77,7 +78,7 @@ export default function ProfileSetupScreen({ navigation, route }: any) {
           <ActivityIndicator color="#fff" />
         ) : (
           <Text style={styles.buttonText}>
-            {isPreview ? 'Saving disabled in preview' : 'Save Profile'}
+            {isPreview ? t.savingDisabled : t.saveProfile}
           </Text>
         )}
       </TouchableOpacity>
@@ -86,11 +87,11 @@ export default function ProfileSetupScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fdf8f0', padding: 24, justifyContent: 'center' },
-  title: { fontSize: 28, fontFamily: 'Cormorant_700Bold', fontWeight: 'bold', color: '#8B4513', marginBottom: 8, textAlign: 'center' },
-  subtitle: { fontSize: 16, fontFamily: 'Lato_400Regular', color: '#666', marginBottom: 30, textAlign: 'center' },
-  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#e8d5b7', borderRadius: 12, padding: 16, fontSize: 16, fontFamily: 'Lato_400Regular', marginBottom: 16 },
-  button: { backgroundColor: '#8B4513', paddingVertical: 18, borderRadius: 12, alignItems: 'center', marginTop: 10 },
-  buttonText: { color: '#fff', fontSize: 18, fontFamily: 'Lato_400Regular', fontWeight: 'bold' },
-  error: { color: '#B4271F', fontSize: 15, fontFamily: 'Lato_400Regular', fontWeight: '600', marginBottom: 12, textAlign: 'center' },
+  container: { flex: 1, backgroundColor: '#f7faf9', padding: 24, justifyContent: 'center' },
+  title: { fontSize: 28, fontFamily: 'BricolageGrotesque_700Bold', fontWeight: 'bold', color: '#005454', marginBottom: 8, textAlign: 'center' },
+  subtitle: { fontSize: 16, fontFamily: 'InstrumentSans_400Regular', color: '#666', marginBottom: 30, textAlign: 'center' },
+  input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#BEC9C8', borderRadius: 12, padding: 16, fontSize: 16, fontFamily: 'InstrumentSans_400Regular', marginBottom: 16 },
+  button: { backgroundColor: '#005454', paddingVertical: 18, borderRadius: 12, alignItems: 'center', marginTop: 10 },
+  buttonText: { color: '#fff', fontSize: 18, fontFamily: 'InstrumentSans_400Regular', fontWeight: 'bold' },
+  error: { color: '#BA1A1A', fontSize: 15, fontFamily: 'InstrumentSans_400Regular', fontWeight: '600', marginBottom: 12, textAlign: 'center' },
 });

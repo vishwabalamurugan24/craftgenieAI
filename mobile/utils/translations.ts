@@ -1,4 +1,9 @@
-export const TRANSLATIONS = {
+import { FLOW_STRINGS } from './flowStrings';
+import { EXTRA_STRINGS } from './screenStrings';
+
+export type LangCode = 'hi' | 'ta' | 'te' | 'bn' | 'ml' | 'en';
+
+export const TRANSLATIONS: Record<LangCode, Record<string, string>> = {
   ta: {
     subtitle: "உங்கள் கைவினைப் பொருட்களை 5 எளிய படிகளில் ஆன்லைனில் விற்கவும்",
     chooseLang: "உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்",
@@ -228,3 +233,12 @@ export const TRANSLATIONS = {
     copyText: "Copy text",
   }
 };
+
+// Merge the screen strings into TRANSLATIONS.
+const mergeStrings = (extra: Record<string, Record<string, string>>) => {
+  (Object.keys(extra) as LangCode[]).forEach((code) => {
+    if (TRANSLATIONS[code]) Object.assign(TRANSLATIONS[code], extra[code]);
+  });
+};
+mergeStrings(FLOW_STRINGS);
+mergeStrings(EXTRA_STRINGS);

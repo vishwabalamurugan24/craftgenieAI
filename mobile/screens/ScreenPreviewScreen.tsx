@@ -85,21 +85,21 @@ export default function ScreenPreviewScreen({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fdf8f0' },
+  container: { flex: 1, backgroundColor: '#f7faf9' },
   content: { padding: 24 },
-  title: { color: '#8B4513', fontSize: 28, fontFamily: 'Cormorant_700Bold', fontWeight: 'bold', textAlign: 'center' },
-  subtitle: { color: '#666', fontSize: 15, fontFamily: 'Lato_400Regular', lineHeight: 22, marginTop: 8, marginBottom: 24, textAlign: 'center' },
+  title: { color: '#005454', fontSize: 28, fontFamily: 'BricolageGrotesque_700Bold', fontWeight: 'bold', textAlign: 'center' },
+  subtitle: { color: '#666', fontSize: 15, fontFamily: 'InstrumentSans_400Regular', lineHeight: 22, marginTop: 8, marginBottom: 24, textAlign: 'center' },
   list: { gap: 12 },
   card: {
     alignItems: 'center',
     backgroundColor: '#fff',
-    borderColor: '#e8d5b7',
+    borderColor: '#BEC9C8',
     borderRadius: 12,
     borderWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
     padding: 18,
   },
-  cardTitle: { color: '#333', fontSize: 17, fontFamily: 'Lato_400Regular', fontWeight: '600' },
-  cardAction: { color: '#8B4513', fontSize: 14, fontFamily: 'Lato_400Regular', fontWeight: '600' },
+  cardTitle: { color: '#333', fontSize: 17, fontFamily: 'InstrumentSans_400Regular', fontWeight: '600' },
+  cardAction: { color: '#005454', fontSize: 14, fontFamily: 'InstrumentSans_400Regular', fontWeight: '600' },
 });

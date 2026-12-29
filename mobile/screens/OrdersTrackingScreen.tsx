@@ -9,24 +9,24 @@ import {
   View,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useStrings } from '../utils/i18n';
 
 const COLORS = {
-  primary: '#141558',
+  primary: '#005454',
   onPrimary: '#FFFFFF',
-  secondaryContainer: '#FFDBD1',
-  onSecondaryContainer: '#5E1600',
-  surface: '#FFF8F3',
-  surfaceContainerLow: '#FBF2EA',
+  secondaryContainer: '#FD9839',
+  onSecondaryContainer: '#693600',
+  surface: '#F7FAF9',
+  surfaceContainerLow: '#F1F4F3',
   surfaceContainerLowest: '#FFFFFF',
-  onSurface: '#1F1B17',
-  onSurfaceVariant: '#464650',
-  outline: '#777681',
-  outlineVariant: '#C7C5D2',
+  onSurface: '#181C1C',
+  onSurfaceVariant: '#3E4948',
+  outline: '#6E7979',
+  outlineVariant: '#BEC9C8',
 };
 
 const FALLBACK_PRODUCT = {
   id: 'sample-1',
-  title: 'Banarasi Silk Stole',
   price: 1400,
   image_url: '',
   artisan: 'Lakshmi Devi',
@@ -34,42 +34,13 @@ const FALLBACK_PRODUCT = {
 
 type StepState = 'done' | 'active' | 'idle';
 
-const STEPS: {
+type Step = {
   key: string;
   title: string;
   subtitle: string;
   icon: 'check-circle' | 'inventory-2' | 'local-shipping' | 'home';
   state: StepState;
-}[] = [
-  {
-    key: 'placed',
-    title: 'Order Placed',
-    subtitle: 'Confirmed today',
-    icon: 'check-circle',
-    state: 'done',
-  },
-  {
-    key: 'packing',
-    title: 'Packing by Artisan',
-    subtitle: 'Lakshmi Devi is packing your craft',
-    icon: 'inventory-2',
-    state: 'active',
-  },
-  {
-    key: 'shipped',
-    title: 'Shipped',
-    subtitle: 'Handed to delivery partner',
-    icon: 'local-shipping',
-    state: 'idle',
-  },
-  {
-    key: 'delivered',
-    title: 'Delivered',
-    subtitle: 'Expected in 2–4 days',
-    icon: 'home',
-    state: 'idle',
-  },
-];
+};
 
 // Formats 1970 as 1,970 and 125000 as 1,25,000.
 function formatRupees(amount: number) {
@@ -81,18 +52,27 @@ function formatRupees(amount: number) {
 }
 
 export default function OrdersTrackingScreen({ navigation, route }: any) {
+  const t = useStrings();
   const product = route?.params?.product || FALLBACK_PRODUCT;
   const imageUrl = product.image_url || '';
+  const title = product.title || t.homeListing1;
   const artisan = product.artisan_name || product.artisan || FALLBACK_PRODUCT.artisan;
   const routeTotal = Number(route?.params?.total);
   const productPrice = Number(product?.price);
   const total = routeTotal > 0 ? routeTotal : productPrice > 0 ? productPrice : FALLBACK_PRODUCT.price;
 
-  const steps = STEPS.map((step) =>
-    step.key === 'packing' && step.subtitle.includes('Lakshmi Devi')
-      ? { ...step, subtitle: `${artisan} is packing your craft` }
-      : step
-  );
+  const steps: Step[] = [
+    { key: 'placed', title: t.ordStepPlaced, subtitle: t.ordStepPlacedSub, icon: 'check-circle', state: 'done' },
+    {
+      key: 'packing',
+      title: t.ordStepPacking,
+      subtitle: `${artisan} ${t.ordPackingSub}`,
+      icon: 'inventory-2',
+      state: 'active',
+    },
+    { key: 'shipped', title: t.ordStepShipped, subtitle: t.ordStepShippedSub, icon: 'local-shipping', state: 'idle' },
+    { key: 'delivered', title: t.ordStepDelivered, subtitle: t.ordStepDeliveredSub, icon: 'home', state: 'idle' },
+  ];
 
   return (
     <SafeAreaView style={styles.container}>
@@ -103,20 +83,20 @@ export default function OrdersTrackingScreen({ navigation, route }: any) {
             style={styles.backButton}
             onPress={() => navigation?.navigate('Marketplace')}
             activeOpacity={0.7}
-            accessibilityLabel="Back to store"
+            accessibilityLabel={t.backToStore}
           >
             <MaterialIcons name="arrow-back" size={20} color={COLORS.onSurface} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Orders &amp; Delivery</Text>
+          <Text style={styles.headerTitle}>{t.ordHeader}</Text>
         </View>
 
         <View style={styles.main}>
           {/* Active Order with Visual Stepper */}
           <View style={styles.activeCard}>
             <View style={styles.topRow}>
-              <Text style={styles.orderNumber}>Order #CG-4829</Text>
+              <Text style={styles.orderNumber}>{t.ordOrderNumber}</Text>
               <View style={styles.statusPill}>
-                <Text style={styles.statusPillText}>Packing by Artisan</Text>
+                <Text style={styles.statusPillText}>{t.ordStepPacking}</Text>
               </View>
             </View>
 
@@ -130,8 +110,8 @@ export default function OrdersTrackingScreen({ navigation, route }: any) {
                 </View>
               )}
               <View style={styles.itemInfo}>
-                <Text style={styles.itemTitle}>{product.title}</Text>
-                <Text style={styles.itemMeta}>Made by {artisan}</Text>
+                <Text style={styles.itemTitle}>{title}</Text>
+                <Text style={styles.itemMeta}>{`${t.pdMadeBy} ${artisan}`}</Text>
                 <Text style={styles.itemPrice}>₹{formatRupees(productPrice > 0 ? productPrice : total)}</Text>
               </View>
             </View>
@@ -176,7 +156,7 @@ export default function OrdersTrackingScreen({ navigation, route }: any) {
                     </View>
                     {isActive && (
                       <View style={styles.stepActivePill}>
-                        <Text style={styles.stepActivePillText}>Now</Text>
+                        <Text style={styles.stepActivePillText}>{t.ordNow}</Text>
                       </View>
                     )}
                   </View>
@@ -188,7 +168,7 @@ export default function OrdersTrackingScreen({ navigation, route }: any) {
 
             {/* Total */}
             <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Total Paid</Text>
+              <Text style={styles.totalLabel}>{t.ordTotalPaid}</Text>
               <Text style={styles.totalAmount}>₹{formatRupees(total)}</Text>
             </View>
           </View>
@@ -197,7 +177,7 @@ export default function OrdersTrackingScreen({ navigation, route }: any) {
           <View style={styles.detailCard}>
             <View style={styles.detailRow}>
               <MaterialIcons name="local-shipping" size={20} color={COLORS.primary} />
-              <Text style={styles.detailText}>Free delivery • Expected in 2–4 days</Text>
+              <Text style={styles.detailText}>{t.ordFreeDelivery}</Text>
             </View>
             <View style={styles.divider} />
             <View style={styles.detailRow}>
@@ -213,7 +193,7 @@ export default function OrdersTrackingScreen({ navigation, route }: any) {
             onPress={() => navigation?.navigate('Marketplace')}
             activeOpacity={0.85}
           >
-            <Text style={styles.secondaryButtonText}>Continue Shopping</Text>
+            <Text style={styles.secondaryButtonText}>{t.cartContinue}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -256,7 +236,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     lineHeight: 26,
     fontWeight: '700',
     color: COLORS.onSurface,
@@ -282,7 +262,7 @@ const styles = StyleSheet.create({
   },
   orderNumber: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'FiraCode_500Medium',
     lineHeight: 22,
     fontWeight: '600',
     color: COLORS.primary,
@@ -296,7 +276,7 @@ const styles = StyleSheet.create({
   },
   statusPillText: {
     fontSize: 12,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 16,
     letterSpacing: 0.2,
     fontWeight: '700',
@@ -325,14 +305,14 @@ const styles = StyleSheet.create({
   },
   itemTitle: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   itemMeta: {
     fontSize: 14,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 18,
     letterSpacing: 0.1,
     fontWeight: '700',
@@ -340,7 +320,7 @@ const styles = StyleSheet.create({
   },
   itemPrice: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'FiraCode_500Medium',
     lineHeight: 24,
     color: COLORS.primary,
     fontWeight: '600',
@@ -387,7 +367,7 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
   },
   stepTitleStrong: {
@@ -400,7 +380,7 @@ const styles = StyleSheet.create({
   },
   stepSubtitle: {
     fontSize: 12,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 16,
     letterSpacing: 0.2,
     fontWeight: '700',
@@ -414,7 +394,7 @@ const styles = StyleSheet.create({
   },
   stepActivePillText: {
     fontSize: 12,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 16,
     letterSpacing: 0.2,
     fontWeight: '700',
@@ -427,14 +407,14 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   totalAmount: {
     fontSize: 24,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'FiraCode_500Medium',
     lineHeight: 30,
     fontWeight: '700',
     color: COLORS.primary,
@@ -456,7 +436,7 @@ const styles = StyleSheet.create({
   detailText: {
     flex: 1,
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     color: COLORS.onSurface,
   },
@@ -473,7 +453,7 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 22,
     fontWeight: '700',
     color: COLORS.primary,

@@ -13,42 +13,52 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { BACKEND_URL } from '../utils/config';
+import { useStrings } from '../utils/i18n';
+import { getAppLanguage } from '../utils/languageStore';
+import { listingDescription, listingTitle, toGuideProduct } from '../utils/listingText';
+import { askMinion, type GuideProduct } from '../utils/minionApi';
+import { setMinionListings } from '../utils/minionStore';
 
 const COLORS = {
-  primary: '#141558',
+  primary: '#005454',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#2B2D6E',
+  primaryContainer: '#0D6E6E',
   onPrimaryContainer: '#FFFFFF',
-  secondary: '#A53C1A',
-  secondaryContainer: '#FFDBD1',
-  onSecondaryContainer: '#5E1600',
-  surface: '#FFF8F3',
+  secondary: '#904D00',
+  secondaryContainer: '#FD9839',
+  onSecondaryContainer: '#693600',
+  surface: '#F7FAF9',
   surfaceContainerLowest: '#FFFFFF',
-  onSurface: '#1F1B17',
-  onSurfaceVariant: '#464650',
-  outlineVariant: '#C7C5D2',
+  onSurface: '#181C1C',
+  onSurfaceVariant: '#3E4948',
+  outlineVariant: '#BEC9C8',
 };
 
-const CATEGORIES = ['All Crafts', 'Brass & Metal', 'Handloom', 'Clay & Wood'];
+const CATEGORIES = [
+  { key: 'mkCatAll', match: '' },
+  { key: 'mkCatBrass', match: 'brass' },
+  { key: 'mkCatHandloom', match: 'handloom' },
+  { key: 'mkCatClay', match: 'clay' },
+];
 
 const SAMPLE_PRODUCTS = [
   {
     id: 'sample-1',
-    title: 'Banarasi Silk Stole',
+    titleKey: 'homeListing1',
     price: 1400,
     image_url:
       'https://lh3.googleusercontent.com/aida/ALJJyrBiVTYk_1nXjrrwKBwDm4fs9sMml0yZWZ-9QXn2vBgoxa2NY6v9RBB6rirco1qX5j6qfChnnr69DhgOdBjunWgaJ2BHGPnlSCx6dTDtjmPGmlvD1CdWOPF2v1K-WvRaiCbbiSZk0O570RiAbWFIBs922HvWlv3c35t1tlAtOOqq-GbTGIkzVr8PiZQ8OMcd4XMjO0NipLTI5HGlt2zgBhKEMX60yl7iEkbsqvXAZ3efXN4w7WWG3YQ1MxiOUDo',
   },
   {
     id: 'sample-2',
-    title: 'Kondapalli Toy Elephant',
+    titleKey: 'homeListing2',
     price: 650,
     image_url:
       'https://lh3.googleusercontent.com/aida/ALJJyrAwJkopkSV-I8aBl-cxSsoLyJdiTaf2SK0C_SN5xpyQ4lfEkv_Md4f9J2yX_aXEyDdK7G7akTSp6I5sl7J5eRRoCwiHrt0BC17-B8KP0ryjP61f2I22aGz09_dThCsVs0DbsdrGFfUcdtXSeg3fwaiTRrC8d58X5KC-CKOUEgw9EfWoAQZ9Kx66hc0gtCVN0Wwv3yz-KpCVvyRasIDnNXBSCqFp3vzmwjEtbzbLCVGrS6X9vCMhEUZgIA',
   },
   {
     id: 'sample-3',
-    title: 'Terracotta Diya Set',
+    titleKey: 'homeListing3',
     price: 450,
     image_url:
       'https://lh3.googleusercontent.com/aida/ALJJyrB1UJs-XNUMGNCN59S-_SjtwBsIMlY-LqdUiTxZpV4q9vZ9sHCt7NIsQeWX2HBZnKLY2O7ttN-IW6dhi8QmxB6SVJbLDhXGiPpM28Jdfo_y6dz6PFQzgnCFzHkT9OiYZJwBIDk0l68O6riIVH-AEbil329shEGjkB07WJf5-4WR8Hf12cOJd-uyqvw2T7u1KoNplUePGsfm5Y25gBULL6yH2Kezw2jv1SiNUd-IMywfi52pFSVMZVWyYEB9rx8o',
@@ -57,20 +67,31 @@ const SAMPLE_PRODUCTS = [
 
 export default function MarketplaceScreen({ navigation, route }: any) {
   const isPreview = route?.params?.preview === true;
+  const t = useStrings();
+  const lang = getAppLanguage() || 'en';
   const [listings, setListings] = useState<any[]>(isPreview ? SAMPLE_PRODUCTS : []);
   const [isLoading, setIsLoading] = useState(!isPreview);
+  const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('All Crafts');
+  const [category, setCategory] = useState('mkCatAll');
+  const [aiQuery, setAiQuery] = useState('');
+  const [aiAnswer, setAiAnswer] = useState('');
+  const [aiBusy, setAiBusy] = useState(false);
+  const itemTitle = (item: any) => (item.titleKey ? t[item.titleKey] : listingTitle(item, lang));
+  const itemDescription = (item: any) =>
+    item.titleKey ? '' : listingDescription(item, lang) || item.description || '';
 
   const fetchListings = useCallback(async () => {
+    setLoadError(false);
+    setIsLoading(true);
     try {
       const response = await fetch(`${BACKEND_URL}/api/listings/all`);
       const data = await response.json();
-      if (response.ok) {
-        setListings(data.listings || []);
-      }
+      if (!response.ok) throw new Error('Could not load listings');
+      setListings(data.listings || []);
     } catch (error) {
       console.error('Failed to fetch listings', error);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -80,25 +101,66 @@ export default function MarketplaceScreen({ navigation, route }: any) {
     if (!isPreview) void fetchListings();
   }, [fetchListings, isPreview]);
 
+  // Share the shop catalog with the Minion guide.
+  useEffect(() => {
+    setMinionListings(isPreview ? [] : listings);
+    return () => setMinionListings([]);
+  }, [listings, isPreview]);
+
   const handleBuy = (item: any) => {
-    navigation?.navigate('ProductDetail', { product: item, t: route?.params?.t });
+    navigation?.navigate('ProductDetail', { product: item });
   };
 
+  const activeCategory = CATEGORIES.find((c) => c.key === category) || CATEGORIES[0];
+
   const filtered = listings.filter((item) => {
-    const text = `${item.title || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
+    const text = `${itemTitle(item) || ''} ${item.title_local || ''} ${item.title || ''} ${(item.tags || []).join(' ')} ${item.description_en || ''} ${item.description_local || ''}`.toLowerCase();
     const matchQuery = !query.trim() || text.includes(query.trim().toLowerCase());
-    const matchCategory =
-      category === 'All Crafts' ||
-      text.includes(category.split(' ')[0].toLowerCase());
+    const matchCategory = !activeCategory.match || text.includes(activeCategory.match);
     return matchQuery && matchCategory;
   });
+
+  const askShop = async () => {
+    if (aiBusy) return;
+    const question = aiQuery.trim() || t.aiAskMk;
+    setAiQuery('');
+    setAiBusy(true);
+    setAiAnswer('');
+    const words = question
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((w) => w.length > 2);
+    const match = listings.find((item) => {
+      const text = `${item.title || ''} ${item.title_local || ''} ${(item.tags || []).join(' ')} ${item.description_en || ''} ${item.description_local || ''}`.toLowerCase();
+      return words.some((w) => text.includes(w));
+    });
+    const catalog = listings
+      .slice(0, 12)
+      .map((item) => ({ ...toGuideProduct(item, lang), title: itemTitle(item) }))
+      .filter(Boolean) as GuideProduct[];
+    try {
+      const reply = await askMinion({
+        question,
+        page: '/marketplace',
+        language: lang,
+        role: 'buyer',
+        product: match ? { ...toGuideProduct(match, lang), title: itemTitle(match) } : undefined,
+        catalog,
+      });
+      setAiAnswer(reply.answer);
+    } catch {
+      setAiAnswer(t.aiError);
+    } finally {
+      setAiBusy(false);
+    }
+  };
 
   const renderItem = ({ item }: { item: any }) => (
     <TouchableOpacity
       style={styles.card}
       onPress={() => handleBuy(item)}
       activeOpacity={0.85}
-      accessibilityLabel={`Buy ${item.title}`}
+      accessibilityLabel={`${t.mkBuy} ${itemTitle(item)}`}
     >
       <View style={styles.cardTop}>
         <Image
@@ -106,13 +168,13 @@ export default function MarketplaceScreen({ navigation, route }: any) {
           style={styles.cardImage}
         />
         <Text style={styles.cardTitle} numberOfLines={2}>
-          {item.title}
+          {itemTitle(item)}
         </Text>
       </View>
       <View style={styles.cardBottom}>
         <Text style={styles.cardPrice}>₹ {item.price}</Text>
         <View style={styles.buyChip}>
-          <Text style={styles.buyChipText}>Buy</Text>
+          <Text style={styles.buyChipText}>{t.mkBuy}</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -127,18 +189,18 @@ export default function MarketplaceScreen({ navigation, route }: any) {
             style={styles.brandIcon}
             onPress={() => navigation?.navigate('Home')}
             activeOpacity={0.85}
-            accessibilityLabel="Switch to Seller Home"
+            accessibilityLabel={t.navHome}
           >
             <MaterialIcons name="storefront" size={24} color={COLORS.onPrimary} />
           </TouchableOpacity>
-          <Text style={styles.brandText}>Craft Store</Text>
+          <Text style={styles.brandText}>{t.mkTitle}</Text>
         </View>
         <View style={styles.topActions}>
           <TouchableOpacity
             style={styles.iconButton}
             activeOpacity={0.7}
-            accessibilityLabel="View Shopping Cart"
-            onPress={() => navigation?.navigate('ShoppingCart', { t: route?.params?.t })}
+            accessibilityLabel={t.mkTitle}
+            onPress={() => navigation?.navigate('ShoppingCart')}
           >
             <MaterialIcons name="shopping-cart" size={24} color={COLORS.onSurface} />
             <View style={styles.cartBadge}>
@@ -148,7 +210,7 @@ export default function MarketplaceScreen({ navigation, route }: any) {
           <TouchableOpacity
             style={styles.profileButton}
             activeOpacity={0.7}
-            accessibilityLabel="Profile"
+            accessibilityLabel={t.pfTitle}
           >
             <MaterialIcons name="person" size={24} color={COLORS.onPrimaryContainer} />
           </TouchableOpacity>
@@ -169,15 +231,15 @@ export default function MarketplaceScreen({ navigation, route }: any) {
               style={styles.searchInput}
               value={query}
               onChangeText={setQuery}
-              placeholder="Search brass, silk, pottery..."
+              placeholder={t.mkSearchPlaceholder}
               placeholderTextColor={COLORS.onSurfaceVariant}
-              accessibilityLabel="Search crafts"
+              accessibilityLabel={t.mkSearchPlaceholder}
             />
           </View>
           <TouchableOpacity
             style={styles.micButton}
             activeOpacity={0.85}
-            accessibilityLabel="Search by voice"
+            accessibilityLabel={t.mkSearchByVoice}
           >
             <MaterialIcons name="mic" size={24} color={COLORS.onSecondaryContainer} />
           </TouchableOpacity>
@@ -191,19 +253,67 @@ export default function MarketplaceScreen({ navigation, route }: any) {
           accessibilityRole="tablist"
         >
           {CATEGORIES.map((cat) => {
-            const active = cat === category;
+            const active = cat.key === category;
             return (
               <TouchableOpacity
-                key={cat}
+                key={cat.key}
                 style={[styles.pill, active && styles.pillActive]}
-                onPress={() => setCategory(cat)}
+                onPress={() => setCategory(cat.key)}
                 activeOpacity={0.85}
               >
-                <Text style={[styles.pillText, active && styles.pillTextActive]}>{cat}</Text>
+                <Text style={[styles.pillText, active && styles.pillTextActive]}>{t[cat.key]}</Text>
               </TouchableOpacity>
             );
           })}
         </ScrollView>
+
+        {/* Minion AI search */}
+        <View style={styles.aiCard}>
+          <View style={styles.aiHeader}>
+            <MaterialIcons name="smart-toy" size={20} color={COLORS.primary} />
+            <Text style={styles.aiTitle}>{t.aiTitle}</Text>
+          </View>
+          {aiBusy ? (
+            <Text style={styles.aiThinking}>{t.aiThinking}</Text>
+          ) : aiAnswer ? (
+            <Text style={styles.aiAnswer}>{aiAnswer}</Text>
+          ) : null}
+          <View style={styles.aiRow}>
+            <TextInput
+              style={styles.aiInput}
+              value={aiQuery}
+              onChangeText={setAiQuery}
+              onSubmitEditing={askShop}
+              returnKeyType="send"
+              placeholder={t.aiAskMk}
+              placeholderTextColor={COLORS.onSurfaceVariant}
+              accessibilityLabel={t.aiAskMk}
+              editable={!aiBusy}
+            />
+            <TouchableOpacity
+              style={[styles.aiButton, aiBusy && styles.aiButtonDisabled]}
+              onPress={askShop}
+              disabled={aiBusy}
+              activeOpacity={0.85}
+              accessibilityLabel={t.aiAsk}
+            >
+              <Text style={styles.aiButtonText}>{t.aiAsk}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {loadError && (
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorText}>{t.mkLoadErr}</Text>
+            <TouchableOpacity
+              style={styles.retryButton}
+              onPress={() => void fetchListings()}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.retryButtonText}>{t.mkRetry}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* Product grid */}
         {isLoading ? (
@@ -217,7 +327,7 @@ export default function MarketplaceScreen({ navigation, route }: any) {
             columnWrapperStyle={styles.row}
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
-              <Text style={styles.emptyText}>No products listed yet.</Text>
+              <Text style={styles.emptyText}>{t.mkEmpty}</Text>
             }
           />
         )}
@@ -270,7 +380,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cartBadgeText: { fontSize: 12, fontWeight: '700', color: COLORS.onPrimary },
+  cartBadgeText: { fontSize: 12, fontFamily: 'FiraCode_500Medium', fontWeight: '700', color: COLORS.onPrimary },
   profileButton: {
     width: 48,
     height: 48,
@@ -300,7 +410,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: COLORS.outlineVariant,
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     color: COLORS.onSurface,
   },
   micButton: {
@@ -344,7 +454,7 @@ const styles = StyleSheet.create({
     width: '100%',
     aspectRatio: 1,
     borderRadius: 8,
-    backgroundColor: '#FBF2EA',
+    backgroundColor: '#F1F4F3',
   },
   cardTitle: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: COLORS.onSurface },
   cardBottom: {
@@ -353,7 +463,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 4,
   },
-  cardPrice: { fontSize: 16, lineHeight: 22, fontWeight: '600', color: COLORS.primary },
+  cardPrice: { fontSize: 16, lineHeight: 22, fontFamily: 'FiraCode_500Medium', fontWeight: '600', color: COLORS.primary },
   buyChip: {
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -362,4 +472,56 @@ const styles = StyleSheet.create({
   },
   buyChipText: { fontSize: 12, lineHeight: 16, letterSpacing: 0.2, fontWeight: '700', color: COLORS.onPrimary },
   emptyText: { textAlign: 'center', marginTop: 50, fontSize: 16, color: COLORS.onSurfaceVariant },
+  aiCard: {
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceContainerLowest,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    padding: 12,
+    gap: 8,
+  },
+  aiHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  aiTitle: { fontSize: 15, fontWeight: '700', color: COLORS.onSurface },
+  aiThinking: { fontSize: 13, color: COLORS.onSurfaceVariant },
+  aiAnswer: { fontSize: 14, lineHeight: 20, color: COLORS.onSurfaceVariant },
+  aiRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  aiInput: {
+    flex: 1,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    fontSize: 14,
+    fontFamily: 'InstrumentSans_400Regular',
+    color: COLORS.onSurface,
+  },
+  aiButton: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  aiButtonDisabled: { opacity: 0.5 },
+  aiButtonText: { fontSize: 14, fontWeight: '700', color: COLORS.onPrimary },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: '#FFDAD6',
+  },
+  errorText: { flex: 1, fontSize: 14, color: '#93000A' },
+  retryButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: COLORS.primary,
+  },
+  retryButtonText: { fontSize: 13, fontWeight: '700', color: COLORS.onPrimary },
 });

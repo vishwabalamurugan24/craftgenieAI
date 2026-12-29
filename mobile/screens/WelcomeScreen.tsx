@@ -8,25 +8,40 @@ import {
   Image,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { getRole, setRole as saveRole } from '../utils/roleStore';
+import { useStrings } from '../utils/i18n';
 
 const COLORS = {
-  primary: '#141558',
+  primary: '#005454',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#2B2D6E',
-  secondaryContainer: '#FFDBD1',
-  onSecondaryContainer: '#5E1600',
-  surface: '#FFF8F3',
-  surfaceContainerLow: '#FBF2EA',
+  primaryContainer: '#0D6E6E',
+  secondaryContainer: '#FD9839',
+  onSecondaryContainer: '#693600',
+  surface: '#F7FAF9',
+  surfaceContainerLow: '#F1F4F3',
   surfaceContainerLowest: '#FFFFFF',
-  onSurface: '#1F1B17',
-  onSurfaceVariant: '#464650',
-  outlineVariant: '#C7C5D2',
+  onSurface: '#181C1C',
+  onSurfaceVariant: '#3E4948',
+  outlineVariant: '#BEC9C8',
 };
 
 export default function WelcomeScreen({ navigation }: any) {
-  const [role, setRole] = useState<'seller' | 'buyer'>('seller');
+  const [role, setRole] = useState<'seller' | 'buyer'>(() =>
+    getRole() === 'buyer' ? 'buyer' : 'seller',
+  );
 
   const isSeller = role === 'seller';
+  const t = useStrings();
+
+  const chooseRole = (next: 'seller' | 'buyer') => {
+    setRole(next);
+    saveRole(next);
+  };
+
+  const goAuth = (mode: 'register' | 'login') => {
+    saveRole(role);
+    navigation?.navigate(isSeller ? 'Auth' : 'BuyerAuth', { mode });
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -46,15 +61,15 @@ export default function WelcomeScreen({ navigation }: any) {
       {/* Role selection */}
       <View style={styles.main}>
         <View style={styles.headlineBlock}>
-          <Text style={styles.title}>Welcome to CraftGenie</Text>
-          <Text style={styles.subtitle}>Choose how you would like to continue.</Text>
+          <Text style={styles.title}>{t.welcomeTitle}</Text>
+          <Text style={styles.subtitle}>{t.welcomeSub}</Text>
         </View>
 
         <View style={styles.roleGroup} accessibilityLabel="Choose your role">
           {/* Product Seller */}
           <TouchableOpacity
             style={[styles.roleCard, isSeller ? styles.roleCardSelected : styles.roleCardUnselected]}
-            onPress={() => setRole('seller')}
+            onPress={() => chooseRole('seller')}
             activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityState={{ selected: isSeller }}
@@ -63,8 +78,8 @@ export default function WelcomeScreen({ navigation }: any) {
               <MaterialIcons name="storefront" size={24} color={COLORS.onPrimary} />
             </View>
             <View style={styles.roleTextBlock}>
-              <Text style={styles.roleTitle}>Product Seller</Text>
-              <Text style={styles.roleSubtitle}>List and sell your handmade crafts</Text>
+              <Text style={styles.roleTitle}>{t.roleSeller}</Text>
+              <Text style={styles.roleSubtitle}>{t.roleSellerSub}</Text>
             </View>
             <MaterialIcons
               name={isSeller ? 'check-circle' : 'radio-button-unchecked'}
@@ -76,7 +91,7 @@ export default function WelcomeScreen({ navigation }: any) {
           {/* Product Buyer */}
           <TouchableOpacity
             style={[styles.roleCard, !isSeller ? styles.roleCardSelected : styles.roleCardUnselected]}
-            onPress={() => setRole('buyer')}
+            onPress={() => chooseRole('buyer')}
             activeOpacity={0.85}
             accessibilityRole="button"
             accessibilityState={{ selected: !isSeller }}
@@ -85,8 +100,8 @@ export default function WelcomeScreen({ navigation }: any) {
               <MaterialIcons name="shopping-bag" size={24} color={COLORS.onSecondaryContainer} />
             </View>
             <View style={styles.roleTextBlock}>
-              <Text style={styles.roleTitle}>Product Buyer</Text>
-              <Text style={styles.roleSubtitle}>Discover and buy authentic crafts</Text>
+              <Text style={styles.roleTitle}>{t.roleBuyer}</Text>
+              <Text style={styles.roleSubtitle}>{t.roleBuyerSub}</Text>
             </View>
             <MaterialIcons
               name={!isSeller ? 'check-circle' : 'radio-button-unchecked'}
@@ -101,19 +116,19 @@ export default function WelcomeScreen({ navigation }: any) {
       <View style={styles.footer}>
         <TouchableOpacity
           style={styles.primaryButton}
-          onPress={() => navigation?.navigate('Auth', { mode: 'register' })}
+          onPress={() => goAuth('register')}
           activeOpacity={0.85}
         >
-          <Text style={styles.primaryButtonText}>Sign Up</Text>
+          <Text style={styles.primaryButtonText}>{t.signUp}</Text>
           <MaterialIcons name="person-add" size={24} color={COLORS.onPrimary} />
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.secondaryButton}
-          onPress={() => navigation?.navigate('Auth', { mode: 'login' })}
+          onPress={() => goAuth('login')}
           activeOpacity={0.85}
         >
-          <Text style={styles.secondaryButtonText}>Login</Text>
+          <Text style={styles.secondaryButtonText}>{t.login}</Text>
           <MaterialIcons name="login" size={24} color={COLORS.primary} />
         </TouchableOpacity>
 
@@ -123,7 +138,7 @@ export default function WelcomeScreen({ navigation }: any) {
           activeOpacity={0.7}
         >
           <MaterialIcons name="translate" size={20} color={COLORS.onSurfaceVariant} />
-          <Text style={styles.textButtonText}>Change Language</Text>
+          <Text style={styles.textButtonText}>{t.changeLanguage}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -154,7 +169,7 @@ const styles = StyleSheet.create({
   },
   brandText: {
     fontSize: 20,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     fontWeight: '700',
     color: COLORS.primary,
   },
@@ -171,7 +186,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     lineHeight: 34,
     fontWeight: '800',
     color: COLORS.onSurface,
@@ -179,7 +194,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     color: COLORS.onSurfaceVariant,
     textAlign: 'center',
@@ -231,14 +246,14 @@ const styles = StyleSheet.create({
   },
   roleTitle: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   roleSubtitle: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     color: COLORS.onSurfaceVariant,
   },
@@ -262,7 +277,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.onPrimary,
   },
@@ -282,7 +297,7 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.primary,
   },
@@ -297,7 +312,7 @@ const styles = StyleSheet.create({
   },
   textButtonText: {
     fontSize: 14,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.onSurfaceVariant,
   },

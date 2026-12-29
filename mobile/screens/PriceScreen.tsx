@@ -10,33 +10,30 @@ import {
   Alert,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { TRANSLATIONS } from '../utils/translations';
-import { getAppLanguage } from '../utils/languageStore';
+import { useStrings } from '../utils/i18n';
 import { BACKEND_URL } from '../utils/config';
 
 const COLORS = {
-  primary: '#141558',
+  primary: '#005454',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#2B2D6E',
-  secondaryContainer: '#FFDBD1',
-  onSecondaryContainer: '#5E1600',
-  successContainer: '#D7F5DD',
-  onSuccessContainer: '#0B461C',
-  surface: '#FFF8F3',
-  surfaceContainerLow: '#FBF2EA',
+  primaryContainer: '#0D6E6E',
+  secondaryContainer: '#FD9839',
+  onSecondaryContainer: '#693600',
+  successContainer: '#D3F3DF',
+  onSuccessContainer: '#0B3B21',
+  surface: '#F7FAF9',
+  surfaceContainerLow: '#F1F4F3',
   surfaceContainerLowest: '#FFFFFF',
-  surfaceContainerHighest: '#EFE7DF',
-  onSurface: '#1F1B17',
-  onSurfaceVariant: '#464650',
-  outlineVariant: '#C7C5D2',
+  surfaceContainerHighest: '#E6E9E8',
+  onSurface: '#181C1C',
+  onSurfaceVariant: '#3E4948',
+  outlineVariant: '#BEC9C8',
 };
 
 export default function PriceScreen({ navigation, route }: any) {
-  const lang = route?.params?.language || getAppLanguage() || 'en';
-  const t = route?.params?.t || (TRANSLATIONS as any)[lang] || TRANSLATIONS.en;
+  const t = useStrings();
   const isPreview = route?.params?.preview === true;
   const { photoUri, audioUri } = route?.params || {};
-  const language = lang;
 
   const [materialCost, setMaterialCost] = useState(isPreview ? 200 : 500);
   const [hours, setHours] = useState(isPreview ? 4 : 6);
@@ -92,12 +89,10 @@ export default function PriceScreen({ navigation, route }: any) {
   const accept = () => {
     navigation.navigate('Review', {
       photoUri,
-      language,
       materialCost,
       hours,
       suggestedPrice: acceptedPrice,
       audioUri,
-      t,
     });
   };
 
@@ -110,8 +105,8 @@ export default function PriceScreen({ navigation, route }: any) {
             <MaterialIcons name="arrow-back" size={24} color={COLORS.onSurface} />
           </TouchableOpacity>
           <View style={styles.headerCenter}>
-            <Text style={styles.stepLabel}>Step 3 of 5</Text>
-            <Text style={styles.headerTitle}>Set Fair Price</Text>
+            <Text style={styles.stepLabel}>{t.step3of5}</Text>
+            <Text style={styles.headerTitle}>{t.priceHeader}</Text>
           </View>
           <View style={styles.headerSpacer} />
         </View>
@@ -125,7 +120,7 @@ export default function PriceScreen({ navigation, route }: any) {
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         {/* Cost input */}
         <View style={styles.fieldBlock}>
-          <Text style={styles.fieldLabel}>Material Cost (₹)</Text>
+          <Text style={styles.fieldLabel}>{t.materialCost}</Text>
           <View style={styles.inputRow}>
             <View style={styles.inputWrap}>
               <Text style={styles.currencyPrefix}>₹</Text>
@@ -142,12 +137,12 @@ export default function PriceScreen({ navigation, route }: any) {
               <MaterialIcons name="mic" size={24} color={COLORS.onSecondaryContainer} />
             </TouchableOpacity>
           </View>
-          <Text style={styles.hint}>Say: "My material cost is 500 rupees"</Text>
+          <Text style={styles.hint}>{t.priceHint}</Text>
         </View>
 
         {/* Hours input */}
         <View style={styles.fieldBlock}>
-          <Text style={styles.fieldLabel}>Time Spent (hours)</Text>
+          <Text style={styles.fieldLabel}>{t.timeSpent}</Text>
           <View style={styles.inputRow}>
             <TextInput
               style={[styles.numberInput, styles.hoursInput]}
@@ -166,33 +161,31 @@ export default function PriceScreen({ navigation, route }: any) {
         {/* Get Price Suggestion button */}
         <TouchableOpacity style={styles.suggestButton} onPress={getSuggestion} activeOpacity={0.85}>
           <MaterialIcons name="calculate" size={24} color={COLORS.onSecondaryContainer} />
-          <Text style={styles.suggestButtonText}>Get Price Suggestion</Text>
+          <Text style={styles.suggestButtonText}>{t.priceSuggestBtn}</Text>
         </TouchableOpacity>
 
         {/* AI suggestion card */}
         <View style={styles.suggestionCard}>
           <View style={styles.suggestionHeader}>
-            <Text style={styles.suggestionLabel}>Suggested Fair Price</Text>
+            <Text style={styles.suggestionLabel}>{t.priceSuggestedLabel}</Text>
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>eSARAS Match</Text>
+              <Text style={styles.badgeText}>{t.priceMatchBadge}</Text>
             </View>
           </View>
           <Text style={styles.priceRange}>{rangeText}</Text>
-          <Text style={styles.suggestionBody}>
-            Based on your cost and similar brass products sold by artisans.
-          </Text>
+          <Text style={styles.suggestionBody}>{t.priceSuggestBody}</Text>
         </View>
 
         {/* Manual override box */}
         {showManual && (
           <View style={styles.manualBox}>
-            <Text style={styles.fieldLabel}>Enter Your Own Price (₹)</Text>
+            <Text style={styles.fieldLabel}>{t.priceManualLabel}</Text>
             <TextInput
               style={styles.manualInput}
               value={customPrice}
               onChangeText={setCustomPrice}
               keyboardType="numeric"
-              placeholder="e.g., 1500"
+              placeholder={t.priceManualPlaceholder}
               placeholderTextColor={COLORS.onSurfaceVariant}
             />
           </View>
@@ -203,7 +196,7 @@ export default function PriceScreen({ navigation, route }: any) {
       <View style={styles.footer}>
         <TouchableOpacity style={styles.acceptButton} onPress={accept} activeOpacity={0.85}>
           <MaterialIcons name="check-circle" size={24} color={COLORS.onPrimary} />
-          <Text style={styles.acceptButtonText}>Accept {customPrice ? `₹${customPrice}` : rangeText}</Text>
+          <Text style={styles.acceptButtonText}>{`${t.priceAccept} ${customPrice ? `₹${customPrice}` : rangeText}`}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -212,7 +205,7 @@ export default function PriceScreen({ navigation, route }: any) {
           activeOpacity={0.85}
         >
           <MaterialIcons name="edit" size={24} color={COLORS.primary} />
-          <Text style={styles.ownPriceButtonText}>Enter My Own Price</Text>
+          <Text style={styles.ownPriceButtonText}>{t.priceOwn}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -237,8 +230,8 @@ const styles = StyleSheet.create({
   fieldLabel: { fontSize: 14, fontWeight: '700', color: COLORS.onSurface },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   inputWrap: { flex: 1, position: 'relative', justifyContent: 'center' },
-  currencyPrefix: { position: 'absolute', left: 16, fontSize: 24, fontWeight: '700', color: COLORS.onSurfaceVariant, zIndex: 1 },
-  numberInput: { flex: 1, minHeight: 56, paddingLeft: 48, paddingRight: 16, borderRadius: 12, backgroundColor: COLORS.surfaceContainerLowest, borderWidth: 2, borderColor: COLORS.outlineVariant, fontSize: 24, fontWeight: '700', color: COLORS.onSurface },
+  currencyPrefix: { position: 'absolute', left: 16, fontSize: 24, fontFamily: 'FiraCode_500Medium', fontWeight: '700', color: COLORS.onSurfaceVariant, zIndex: 1 },
+  numberInput: { flex: 1, minHeight: 56, paddingLeft: 48, paddingRight: 16, borderRadius: 12, backgroundColor: COLORS.surfaceContainerLowest, borderWidth: 2, borderColor: COLORS.outlineVariant, fontSize: 24, fontFamily: 'FiraCode_500Medium', fontWeight: '700', color: COLORS.onSurface },
   hoursInput: { paddingLeft: 16 },
   micButton: { width: 56, height: 56, borderRadius: 12, backgroundColor: COLORS.secondaryContainer, borderWidth: 1, borderColor: COLORS.outlineVariant, alignItems: 'center', justifyContent: 'center' },
   hint: { fontSize: 16, color: COLORS.onSurfaceVariant },
@@ -249,10 +242,10 @@ const styles = StyleSheet.create({
   suggestionLabel: { fontSize: 14, fontWeight: '700', color: COLORS.primary },
   badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9999, backgroundColor: COLORS.successContainer },
   badgeText: { fontSize: 12, fontWeight: '700', color: COLORS.onSuccessContainer },
-  priceRange: { fontSize: 28, lineHeight: 34, fontWeight: '800', color: COLORS.onSurface },
+  priceRange: { fontSize: 28, lineHeight: 34, fontFamily: 'FiraCode_500Medium', fontWeight: '800', color: COLORS.onSurface },
   suggestionBody: { fontSize: 16, color: COLORS.onSurfaceVariant },
   manualBox: { backgroundColor: COLORS.surfaceContainerLow, borderWidth: 1, borderColor: COLORS.outlineVariant, borderRadius: 12, padding: 16, gap: 4 },
-  manualInput: { minHeight: 56, paddingHorizontal: 16, borderRadius: 12, backgroundColor: COLORS.surfaceContainerLowest, borderWidth: 2, borderColor: COLORS.primary, fontSize: 24, fontWeight: '700', color: COLORS.onSurface },
+  manualInput: { minHeight: 56, paddingHorizontal: 16, borderRadius: 12, backgroundColor: COLORS.surfaceContainerLowest, borderWidth: 2, borderColor: COLORS.primary, fontSize: 24, fontFamily: 'FiraCode_500Medium', fontWeight: '700', color: COLORS.onSurface },
   footer: { gap: 8, paddingBottom: 16 },
   acceptButton: { width: '100%', minHeight: 56, paddingHorizontal: 24, paddingVertical: 16, borderRadius: 12, backgroundColor: COLORS.primary, borderWidth: 2, borderColor: COLORS.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   acceptButtonText: { fontSize: 18, fontWeight: '700', color: COLORS.onPrimary },

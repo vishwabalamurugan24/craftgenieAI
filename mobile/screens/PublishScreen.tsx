@@ -10,43 +10,48 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
+import { useStrings } from '../utils/i18n';
 
 const COLORS = {
-  primary: '#141558',
+  primary: '#005454',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#2B2D6E',
-  success: '#146C2E',
+  primaryContainer: '#0D6E6E',
+  success: '#1F6E43',
   onSuccess: '#FFFFFF',
-  successContainer: '#D7F5DD',
-  onSuccessContainer: '#0B461C',
-  secondaryContainer: '#FFDBD1',
-  onSecondaryContainer: '#5E1600',
-  surface: '#FFF8F3',
-  surfaceContainerLow: '#FBF2EA',
+  successContainer: '#D3F3DF',
+  onSuccessContainer: '#0B3B21',
+  secondaryContainer: '#FD9839',
+  onSecondaryContainer: '#693600',
+  surface: '#F7FAF9',
+  surfaceContainerLow: '#F1F4F3',
   surfaceContainerLowest: '#FFFFFF',
-  onSurface: '#1F1B17',
-  onSurfaceVariant: '#464650',
-  outlineVariant: '#C7C5D2',
+  onSurface: '#181C1C',
+  onSurfaceVariant: '#3E4948',
+  outlineVariant: '#BEC9C8',
 };
 
 const CLEANED_IMAGE =
   'https://lh3.googleusercontent.com/aida/ALJJyrCl3cdb3gdjdcU0ozokIUpXg2DLpBUMJsp5jz-foRFaN6mAgMjWlzJ7Dh-BJ2ihX-fA3_6HokI1eP0zTlBVs-_3TQxgXtnAVljFXGkNkyi5su1OZplH6bSVjfR01NsOGsqYjkv-KFE_UWBVUwWlsHw3TtBD1RUnZcSFwE4u_qkQB7bIc_Tnab6fF44jbjR8_145t1_-u8Ds3C_SDGL9aQWy0CMkZW4qQoNso6Z9YtDi_32MqN22CS1nOG6Q';
 
 export default function PublishScreen({ navigation, route }: any) {
+  const t = useStrings();
   const [published, setPublished] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const photoUri = route?.params?.photoUri || CLEANED_IMAGE;
   const title = route?.params?.title || 'Brass Dhokra Oil Lamp';
+  const titleEn = route?.params?.title_en || title;
   const price = route?.params?.suggestedPrice
     ? `₹${route.params.suggestedPrice}`
     : route?.params?.priceRange || '₹1,200 – ₹1,800';
   const description =
     route?.params?.description ||
     'Handcrafted 8-inch brass Dhokra oil lamp for pooja and home decor. Durable traditional casting.';
+  const descriptionEn = route?.params?.description_en || description;
 
+  // eSARAS gets English text; the screen shows the artisan's language.
   const copyText = async () => {
-    const text = `${title}\n${price}\n${description}`;
+    const text = `${titleEn}\n${price}\n${descriptionEn}`;
     await Clipboard.setStringAsync(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
@@ -66,20 +71,20 @@ export default function PublishScreen({ navigation, route }: any) {
           <View style={styles.successIcon}>
             <MaterialIcons name="verified" size={40} color={COLORS.onSuccessContainer} />
           </View>
-          <Text style={styles.successTitle}>Your product is live!</Text>
+          <Text style={styles.successTitle}>{t.publishLiveTitle}</Text>
           <Text style={styles.successBody}>
-            {title} ({price}) is saved and ready to share with buyers.
+            {`${title} (${price}) ${t.publishSaved}`}
           </Text>
         </View>
 
         <View style={styles.footer}>
           <TouchableOpacity
             style={styles.whatsappButton}
-            onPress={() => Alert.alert('Share', 'Share on WhatsApp not wired yet.')}
+            onPress={() => Alert.alert(t.publishShareTitle, t.publishShareBody)}
             activeOpacity={0.85}
           >
             <MaterialIcons name="share" size={24} color={COLORS.onSuccess} />
-            <Text style={styles.whatsappText}>Share on WhatsApp</Text>
+            <Text style={styles.whatsappText}>{t.publishShareWhatsApp}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -88,7 +93,7 @@ export default function PublishScreen({ navigation, route }: any) {
             activeOpacity={0.85}
           >
             <MaterialIcons name="inventory-2" size={24} color={COLORS.primary} />
-            <Text style={styles.viewListingsText}>View My Listings</Text>
+            <Text style={styles.viewListingsText}>{t.publishViewListings}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -104,8 +109,8 @@ export default function PublishScreen({ navigation, route }: any) {
             <MaterialIcons name="arrow-back" size={24} color={COLORS.onSurface} />
           </TouchableOpacity>
           <View style={styles.headerCenter}>
-            <Text style={styles.stepLabel}>Step 5 of 5</Text>
-            <Text style={styles.headerTitle}>Publish Listing</Text>
+            <Text style={styles.stepLabel}>{t.step5of5}</Text>
+            <Text style={styles.headerTitle}>{t.publishHeader}</Text>
           </View>
           <View style={styles.headerSpacer} />
         </View>
@@ -132,16 +137,16 @@ export default function PublishScreen({ navigation, route }: any) {
         {/* Publish guidance */}
         <View style={styles.guidanceCard}>
           <View style={styles.guidanceHeader}>
-            <Text style={styles.guidanceTitle}>Paste to eSARAS / Indiahandmade</Text>
+            <Text style={styles.guidanceTitle}>{t.publishGuidanceTitle}</Text>
             <TouchableOpacity style={styles.copyButton} onPress={copyText} activeOpacity={0.85}>
               <MaterialIcons name="content-copy" size={18} color={COLORS.onSecondaryContainer} />
-              <Text style={styles.copyButtonText}>{copied ? 'Copied!' : 'Copy Text'}</Text>
+              <Text style={styles.copyButtonText}>{copied ? t.publishCopied : t.publishCopy}</Text>
             </TouchableOpacity>
           </View>
           <View style={styles.stepsList}>
-            <Text style={styles.stepItem}>1. Tap "Copy Text" above.</Text>
-            <Text style={styles.stepItem}>2. Open eSARAS Seller Portal & paste description.</Text>
-            <Text style={styles.stepItem}>3. Upload your cleaned photo from Gallery.</Text>
+            <Text style={styles.stepItem}>{t.publishStep1}</Text>
+            <Text style={styles.stepItem}>{t.publishStep2}</Text>
+            <Text style={styles.stepItem}>{t.publishStep3}</Text>
           </View>
         </View>
       </View>
@@ -150,7 +155,7 @@ export default function PublishScreen({ navigation, route }: any) {
       <View style={styles.footer}>
         <TouchableOpacity style={styles.publishButton} onPress={publish} activeOpacity={0.85}>
           <MaterialIcons name="rocket-launch" size={24} color={COLORS.onPrimary} />
-          <Text style={styles.publishButtonText}>Publish</Text>
+          <Text style={styles.publishButtonText}>{t.publishBtn}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -174,7 +179,7 @@ const styles = StyleSheet.create({
   summaryImage: { width: 96, height: 96, borderRadius: 8, backgroundColor: COLORS.surfaceContainerLowest, borderWidth: 1, borderColor: COLORS.outlineVariant },
   summaryText: { flex: 1, gap: 4 },
   summaryTitle: { fontSize: 20, fontWeight: '700', color: COLORS.onSurface },
-  summaryPrice: { fontSize: 16, fontWeight: '600', color: COLORS.primary },
+  summaryPrice: { fontSize: 16, fontFamily: 'FiraCode_500Medium', fontWeight: '600', color: COLORS.primary },
   summaryDesc: { fontSize: 16, color: COLORS.onSurfaceVariant },
   guidanceCard: { backgroundColor: COLORS.surfaceContainerLow, borderWidth: 1, borderColor: COLORS.outlineVariant, borderRadius: 12, padding: 16, gap: 8 },
   guidanceHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

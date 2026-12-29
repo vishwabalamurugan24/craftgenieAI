@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -9,21 +9,22 @@ import {
   Image,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { setAppLanguage } from '../utils/languageStore';
+import { getAppLanguage, setAppLanguage } from '../utils/languageStore';
+import { getStrings } from '../utils/i18n';
 
 const COLORS = {
-  primary: '#141558',
+  primary: '#005454',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#2B2D6E',
+  primaryContainer: '#0D6E6E',
   onPrimaryContainer: '#FFFFFF',
-  secondaryContainer: '#FFDBD1',
-  onSecondaryContainer: '#5E1600',
-  surface: '#FFF8F3',
-  surfaceContainer: '#F5ECE5',
+  secondaryContainer: '#FD9839',
+  onSecondaryContainer: '#693600',
+  surface: '#F7FAF9',
+  surfaceContainer: '#EBEEEE',
   surfaceContainerLowest: '#FFFFFF',
-  onSurface: '#1F1B17',
-  onSurfaceVariant: '#464650',
-  outlineVariant: '#C7C5D2',
+  onSurface: '#181C1C',
+  onSurfaceVariant: '#3E4948',
+  outlineVariant: '#BEC9C8',
 };
 
 type Language = {
@@ -43,15 +44,17 @@ const LANGUAGES: Language[] = [
 ];
 
 export default function LanguageScreen({ navigation }: any) {
-  const [selected, setSelected] = useState<Language>(LANGUAGES[0]);
-  const [sample, setSample] = useState(LANGUAGES[0].sample);
-
   const codeToLang = (code: string) =>
     code === 'IN' ? 'hi' : code === 'TN' ? 'ta' : code === 'AP' ? 'te' : code === 'WB' ? 'bn' : code === 'KL' ? 'ml' : 'en';
+  const langToCode = (lang: string) =>
+    lang === 'hi' ? 'IN' : lang === 'ta' ? 'TN' : lang === 'te' ? 'AP' : lang === 'bn' ? 'WB' : lang === 'ml' ? 'KL' : 'EN';
 
-  useEffect(() => {
-    setAppLanguage(codeToLang(LANGUAGES[0].code));
-  }, []);
+  const [selected, setSelected] = useState<Language>(() => {
+    const code = langToCode(getAppLanguage());
+    return LANGUAGES.find((l) => l.code === code) || LANGUAGES[LANGUAGES.length - 1];
+  });
+  const [sample, setSample] = useState(selected.sample);
+  const t = getStrings(codeToLang(selected.code));
 
   const selectLang = (lang: Language) => {
     setSelected(lang);
@@ -73,14 +76,14 @@ export default function LanguageScreen({ navigation }: any) {
         </View>
         <View style={styles.headlineBlock}>
           <Text style={styles.title}>CraftGenie</Text>
-          <Text style={styles.subtitle}>Choose your language. Tap the speaker to listen.</Text>
+          <Text style={styles.subtitle}>{t.langSubtitle}</Text>
         </View>
       </View>
 
       {/* Voice sample toast */}
       <View style={styles.toast}>
         <MaterialIcons name="volume-up" size={24} color={COLORS.onSecondaryContainer} />
-        <Text style={styles.toastText}>Playing: &quot;{sample}&quot;</Text>
+        <Text style={styles.toastText}>{`${t.langPlaying} "${sample}"`}</Text>
       </View>
 
       {/* Language list */}
@@ -127,7 +130,7 @@ export default function LanguageScreen({ navigation }: any) {
           onPress={() => navigation?.navigate('Welcome', { language: codeToLang(selected.code) })}
           activeOpacity={0.85}
         >
-          <Text style={styles.primaryButtonText}>Start in {selected.english}</Text>
+          <Text style={styles.primaryButtonText}>{`${t.langStart} ${selected.native}`}</Text>
           <MaterialIcons name="arrow-forward" size={24} color={COLORS.onPrimary} />
         </TouchableOpacity>
       </View>
@@ -164,14 +167,14 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     fontWeight: '800',
     color: COLORS.onSurface,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     color: COLORS.onSurfaceVariant,
     textAlign: 'center',
   },
@@ -188,7 +191,7 @@ const styles = StyleSheet.create({
   },
   toastText: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     color: COLORS.onSecondaryContainer,
     flex: 1,
   },
@@ -229,7 +232,7 @@ const styles = StyleSheet.create({
   },
   codeText: {
     fontSize: 14,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
   },
   langTextBlock: {
@@ -237,13 +240,13 @@ const styles = StyleSheet.create({
   },
   langNative: {
     fontSize: 20,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   langEnglish: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     color: COLORS.onSurfaceVariant,
   },
   footer: {
@@ -265,7 +268,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.onPrimary,
   },

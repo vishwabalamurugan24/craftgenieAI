@@ -80,6 +80,7 @@ export default function MinionGuide() {
   const [speaking, setSpeaking] = useState(false)
   const [tourIndex, setTourIndex] = useState<number | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
 
   const { lang } = useLang()
   const t = useT()
@@ -106,6 +107,12 @@ export default function MinionGuide() {
     setMsgs([{ role: 'minion', text: tip }])
     say(tip)
   }, [location.pathname, tip])
+
+  // Keep the newest message in view.
+  useEffect(() => {
+    const el = listRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [msgs, busy])
 
   // Auto-speak tour step when it changes.
   useEffect(() => {
@@ -237,7 +244,7 @@ export default function MinionGuide() {
             </div>
           )}
 
-          <div style={{ padding: 12, height: 240, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div ref={listRef} style={{ padding: 12, height: 240, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
             {msgs.map((m, i) => (
               <div
                 key={i}

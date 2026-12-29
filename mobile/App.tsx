@@ -1,22 +1,19 @@
-import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
-import { Text, TextInput } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { Text, TextInput, View } from 'react-native';
 
 // Default body font for all text inputs and labels.
 (Text as any).defaultProps = (Text as any).defaultProps || {};
-(Text as any).defaultProps.style = { fontFamily: 'Lato_400Regular' };
+(Text as any).defaultProps.style = { fontFamily: 'InstrumentSans_400Regular' };
 (TextInput as any).defaultProps = (TextInput as any).defaultProps || {};
-(TextInput as any).defaultProps.style = { fontFamily: 'Lato_400Regular' };
+(TextInput as any).defaultProps.style = { fontFamily: 'InstrumentSans_400Regular' };
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useFonts } from '@expo-google-fonts/cormorant';
-import {
-  Cormorant_700Bold,
-} from '@expo-google-fonts/cormorant';
-import {
-  Lato_400Regular,
-  Lato_700Bold,
-} from '@expo-google-fonts/lato';
-import { useFonts as useLatoFonts } from '@expo-google-fonts/lato';
+import { useFonts } from '@expo-google-fonts/bricolage-grotesque';
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque';
+import { useFonts as useInstrumentFonts } from '@expo-google-fonts/instrument-sans';
+import { InstrumentSans_400Regular } from '@expo-google-fonts/instrument-sans';
+import { useFonts as useFiraFonts } from '@expo-google-fonts/fira-code';
+import { FiraCode_500Medium } from '@expo-google-fonts/fira-code';
 
 import WelcomeScreen from './screens/WelcomeScreen';
 import LanguageScreen from './screens/LanguageScreen';
@@ -37,25 +34,48 @@ import OrdersTrackingScreen from './screens/OrdersTrackingScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import MyProductsScreen from './screens/MyProductsScreen';
 import ScreenPreviewScreen from './screens/ScreenPreviewScreen';
+import MinionGuide from './components/MinionGuide';
+import { loadRole } from './utils/roleStore';
 
 const Stack = createNativeStackNavigator();
+const navigationRef = createNavigationContainerRef<any>();
 const screenPreviewEnabled = process.env.EXPO_PUBLIC_SCREEN_PREVIEW === 'true';
 
 export default function App() {
-  const [cormorantLoaded] = useFonts({
-    Cormorant_700Bold,
+  const [bricolageLoaded] = useFonts({
+    BricolageGrotesque_700Bold,
   });
-  const [latoLoaded] = useLatoFonts({
-    Lato_400Regular,
-    Lato_700Bold,
+  const [instrumentLoaded] = useInstrumentFonts({
+    InstrumentSans_400Regular,
   });
+  const [firaLoaded] = useFiraFonts({
+    FiraCode_500Medium,
+  });
+  const [routeName, setRouteName] = useState('Language');
 
-  if (!cormorantLoaded || !latoLoaded) {
+  useEffect(() => {
+    void loadRole();
+  }, []);
+
+  const syncRoute = useCallback(() => {
+    if (navigationRef.isReady()) {
+      setRouteName(navigationRef.getCurrentRoute()?.name || 'Language');
+    }
+  }, []);
+
+  const goToRoute = useCallback((name: string) => {
+    if (navigationRef.isReady()) {
+      (navigationRef as any).navigate(name);
+    }
+  }, []);
+
+  if (!bricolageLoaded || !instrumentLoaded || !firaLoaded) {
     return null;
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef} onReady={syncRoute} onStateChange={syncRoute}>
+      <View style={{ flex: 1 }}>
       <Stack.Navigator
                   initialRouteName="Language"
         screenOptions={({ route }) => ({
@@ -89,6 +109,8 @@ export default function App() {
             />
           )}
         </Stack.Navigator>
+        <MinionGuide routeName={routeName} onNavigate={goToRoute} />
+      </View>
       </NavigationContainer>
   );
 }

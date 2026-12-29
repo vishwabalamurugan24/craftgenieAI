@@ -16,7 +16,7 @@ import * as Speech from 'expo-speech';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { TRANSLATIONS } from '../utils/translations';
+import { useStrings } from '../utils/i18n';
 import { getAppLanguage } from '../utils/languageStore';
 import { BACKEND_URL } from '../utils/config';
 
@@ -26,30 +26,30 @@ const CLEANED_IMAGE =
   'https://lh3.googleusercontent.com/aida/ALJJyrCl3cdb3gdjdcU0ozokIUpXg2DLpBUMJsp5jz-foRFaN6mAgMjWlzJ7Dh-BJ2ihX-fA3_6HokI1eP0zTlBVs-_3TQxgXtnAVljFXGkNkyi5su1OZplH6bSVjfR01NsOGsqYjkv-KFE_UWBVUwWlsHw3TtBD1RUnZcSFwE4u_qkQB7bIc_Tnab6fF44jbjR8_145t1_-u8Ds3C_SDGL9aQWy0CMkZW4qQoNso6Z9YtDi_32MqN22CS1nOG6Q';
 
 const COLORS = {
-  primary: '#141558',
+  primary: '#005454',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#2B2D6E',
+  primaryContainer: '#0D6E6E',
   onPrimaryContainer: '#FFFFFF',
-  secondaryContainer: '#FFDBD1',
-  onSecondaryContainer: '#5E1600',
-  successContainer: '#D7F5DD',
-  onSuccessContainer: '#0B461C',
-  surface: '#FFF8F3',
-  surfaceContainer: '#F5ECE5',
-  surfaceContainerLow: '#FBF2EA',
+  secondaryContainer: '#FD9839',
+  onSecondaryContainer: '#693600',
+  successContainer: '#D3F3DF',
+  onSuccessContainer: '#0B3B21',
+  surface: '#F7FAF9',
+  surfaceContainer: '#EBEEEE',
+  surfaceContainerLow: '#F1F4F3',
   surfaceContainerLowest: '#FFFFFF',
-  surfaceContainerHighest: '#EFE7DF',
-  inverseSurface: '#1F1B17',
-  inverseOnSurface: '#FBF2EA',
-  onSurface: '#1F1B17',
-  onSurfaceVariant: '#464650',
-  outlineVariant: '#C7C5D2',
+  surfaceContainerHighest: '#E6E9E8',
+  inverseSurface: '#181C1C',
+  inverseOnSurface: '#F1F4F3',
+  onSurface: '#181C1C',
+  onSurfaceVariant: '#3E4948',
+  outlineVariant: '#BEC9C8',
 };
 
 export default function SnapScreen({ navigation, route }: any) {
-  const t = route?.params?.t || TRANSLATIONS.en;
   const isPreview = route?.params?.preview === true;
-  const language = route?.params?.language || getAppLanguage() || 'en';
+  const language = getAppLanguage() || 'en';
+  const t = useStrings();
 
   const [permission, requestPermission] = useCameraPermissions();
   const [photo, setPhoto] = useState<string | null>(null);
@@ -114,7 +114,7 @@ export default function SnapScreen({ navigation, route }: any) {
     if (cameraRef.current) {
       const newPhoto = await cameraRef.current.takePictureAsync({ quality: 0.5, base64: true });
       if (!newPhoto?.base64) {
-        Alert.alert('Error', 'Could not read the photo. Please try again.');
+        Alert.alert(t.alertError, t.errPhotoRead);
         setIsAiListening(true);
         return;
       }
@@ -129,7 +129,7 @@ export default function SnapScreen({ navigation, route }: any) {
   const processPhoto = async (base64Data?: string) => {
     const data = base64Data || photoBase64Ref.current;
     if (!data) {
-      Alert.alert('Error', 'No photo in memory. Please take the photo again.');
+      Alert.alert(t.alertError, t.errNoPhoto);
       return;
     }
     try {
@@ -143,10 +143,10 @@ export default function SnapScreen({ navigation, route }: any) {
       if (response.ok) {
         setCleanedUri(`data:image/png;base64,${result.cleaned_image}`);
       } else {
-        Alert.alert('Error', result.detail || 'Could not clean the image.');
+        Alert.alert(t.alertError, result.detail || t.errCleanImage);
       }
     } catch (error: any) {
-      Alert.alert('Network Error', 'Make sure your backend is running.');
+      Alert.alert(t.netErrTitle, t.netErrBackend);
     } finally {
       setIsProcessing(false);
     }
@@ -158,7 +158,7 @@ export default function SnapScreen({ navigation, route }: any) {
       if (Platform.OS !== 'web') {
         const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permission.granted) {
-          Alert.alert('Gallery', 'Please allow access to your photos to pick an image.');
+          Alert.alert(t.alertGallery, t.galleryPermission);
           return;
         }
       }
@@ -172,7 +172,7 @@ export default function SnapScreen({ navigation, route }: any) {
 
       const asset = result.assets[0];
       if (!asset.base64) {
-        Alert.alert('Error', 'Could not read the photo. Please try again.');
+        Alert.alert(t.alertError, t.errPhotoRead);
         return;
       }
 
@@ -184,7 +184,7 @@ export default function SnapScreen({ navigation, route }: any) {
       processPhoto(asset.base64);
     } catch (err) {
       console.log('Gallery pick failed', err);
-      Alert.alert('Gallery', 'Could not open your photos. Please try again.');
+      Alert.alert(t.alertGallery, t.galleryErr);
     }
   };
 
@@ -199,7 +199,7 @@ export default function SnapScreen({ navigation, route }: any) {
 
   const usePhoto = () => {
     if (cleanedUri) {
-      navigation.navigate('Speak', { photoUri: cleanedUri, language, t });
+      navigation.navigate('Speak', { photoUri: cleanedUri });
     }
   };
 
@@ -211,8 +211,8 @@ export default function SnapScreen({ navigation, route }: any) {
   if (isPreview) {
     return (
       <SafeAreaView style={styles.container}>
-        <Text style={styles.message}>{t.snapTitle || 'Take Product Photo'}</Text>
-        <Text style={styles.message}>Camera is disabled in this preview.</Text>
+        <Text style={styles.message}>{t.snapHeader}</Text>
+        <Text style={styles.message}>{t.snapPreviewOff}</Text>
       </SafeAreaView>
     );
   }
@@ -222,9 +222,9 @@ export default function SnapScreen({ navigation, route }: any) {
   if (!permission.granted) {
     return (
       <View style={styles.container}>
-        <Text style={styles.message}>We need camera permission</Text>
+        <Text style={styles.message}>{t.permissionNeed}</Text>
         <TouchableOpacity style={styles.button} onPress={requestPermission}>
-          <Text style={styles.buttonText}>Grant Permission</Text>
+          <Text style={styles.buttonText}>{t.grantPermission}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -241,8 +241,8 @@ export default function SnapScreen({ navigation, route }: any) {
             <MaterialIcons name="arrow-back" size={24} color={COLORS.onSurface} />
           </TouchableOpacity>
           <View style={styles.headerCenter}>
-            <Text style={styles.stepLabel}>Step 1 of 5</Text>
-            <Text style={styles.headerTitle}>Take Product Photo</Text>
+            <Text style={styles.stepLabel}>{t.step1of5}</Text>
+            <Text style={styles.headerTitle}>{t.snapHeader}</Text>
           </View>
           <View style={styles.headerSpacer} />
         </View>
@@ -261,7 +261,7 @@ export default function SnapScreen({ navigation, route }: any) {
               <CameraView style={styles.camera} ref={cameraRef} facing="back">
                 <View style={styles.overlay}>
                   <View style={styles.hintBar}>
-                    <Text style={styles.hintText}>Place your craft in the center with good light</Text>
+                    <Text style={styles.hintText}>{t.snapHint}</Text>
                   </View>
                   {aiAdvice ? (
                     <View style={styles.aiBubble}>
@@ -276,7 +276,7 @@ export default function SnapScreen({ navigation, route }: any) {
           <View style={styles.cameraFooter}>
             <TouchableOpacity style={styles.galleryButton} activeOpacity={0.85} onPress={pickFromGallery}>
               <MaterialIcons name="photo-library" size={20} color={COLORS.onSurface} />
-              <Text style={styles.galleryText}>Gallery</Text>
+              <Text style={styles.galleryText}>{t.gallery}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -291,7 +291,7 @@ export default function SnapScreen({ navigation, route }: any) {
             <View style={styles.spacer} />
 
             <TouchableOpacity style={styles.tipsToggle} onPress={toggleAiTips} activeOpacity={0.85}>
-              <Text style={styles.tipsToggleText}>{aiTipsOn ? '🤖 AI tips: ON' : '🤖 AI tips: OFF'}</Text>
+              <Text style={styles.tipsToggleText}>{aiTipsOn ? t.aiTipsOn : t.aiTipsOff}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -300,14 +300,14 @@ export default function SnapScreen({ navigation, route }: any) {
         <View style={styles.resultState}>
           <View style={styles.statusBanner}>
             <MaterialIcons name="auto-fix-high" size={20} color={COLORS.onSuccessContainer} />
-            <Text style={styles.statusText}>Background removed cleanly!</Text>
+            <Text style={styles.statusText}>{t.cleanDone}</Text>
           </View>
 
           <View style={styles.resultCards}>
             {/* Cleaned photo */}
             <View style={styles.cleanedCard}>
               <View style={styles.cleanedHeader}>
-                <Text style={styles.cleanedLabel}>Cleaned Photo (Ready)</Text>
+                <Text style={styles.cleanedLabel}>{t.cleanedPhotoReady}</Text>
                 <MaterialIcons name="check-circle" size={20} color={COLORS.primary} />
               </View>
               {isProcessing ? (
@@ -327,8 +327,8 @@ export default function SnapScreen({ navigation, route }: any) {
             <View style={styles.originalCard}>
               <Image source={{ uri: photo || VIEWFINDER_IMAGE }} style={styles.originalThumb} />
               <View style={styles.originalText}>
-                <Text style={styles.originalLabel}>Original Camera Photo</Text>
-                <Text style={styles.originalSub}>Workbench background removed</Text>
+                <Text style={styles.originalLabel}>{t.originalPhoto}</Text>
+                <Text style={styles.originalSub}>{t.originalPhotoSub}</Text>
               </View>
             </View>
           </View>
@@ -341,12 +341,12 @@ export default function SnapScreen({ navigation, route }: any) {
               activeOpacity={0.85}
             >
               <MaterialIcons name="check-circle" size={24} color={COLORS.onPrimary} />
-              <Text style={styles.useButtonText}>Use This Photo</Text>
+              <Text style={styles.useButtonText}>{t.usePhoto}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.retakeButton} onPress={retakePhoto} activeOpacity={0.85}>
               <MaterialIcons name="refresh" size={24} color={COLORS.primary} />
-              <Text style={styles.retakeButtonText}>Retake</Text>
+              <Text style={styles.retakeButtonText}>{t.retake}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -375,9 +375,9 @@ const styles = StyleSheet.create({
   viewfinder: { flex: 1, minHeight: 380, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: COLORS.primary, backgroundColor: COLORS.inverseSurface, position: 'relative' },
   camera: { flex: 1 },
   overlay: { flex: 1, justifyContent: 'space-between' },
-  hintBar: { margin: 16, backgroundColor: 'rgba(46,50,50,0.9)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, alignSelf: 'center' },
+  hintBar: { margin: 16, backgroundColor: 'rgba(0,84,84,0.9)', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 12, alignSelf: 'center' },
   hintText: { color: COLORS.inverseOnSurface, fontSize: 16, textAlign: 'center' },
-  aiBubble: { position: 'absolute', bottom: 16, alignSelf: 'center', backgroundColor: 'rgba(46,125,50,0.9)', padding: 16, borderRadius: 20, maxWidth: '80%' },
+  aiBubble: { position: 'absolute', bottom: 16, alignSelf: 'center', backgroundColor: 'rgba(0,84,84,0.9)', padding: 16, borderRadius: 20, maxWidth: '80%' },
   aiText: { color: '#fff', fontSize: 18, fontWeight: 'bold', textAlign: 'center' },
   cameraFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingBottom: 8 },
   galleryButton: { minHeight: 56, paddingHorizontal: 16, borderRadius: 12, backgroundColor: COLORS.surfaceContainerLowest, borderWidth: 2, borderColor: COLORS.outlineVariant, flexDirection: 'row', alignItems: 'center', gap: 4 },

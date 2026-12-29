@@ -9,32 +9,31 @@ import {
   Modal,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { TRANSLATIONS } from '../utils/translations';
-import { getAppLanguage } from '../utils/languageStore';
+import { useStrings } from '../utils/i18n';
 
 const LISTINGS = [
   {
-    title: 'Banarasi Silk Stole',
+    titleKey: 'homeListing1',
     price: '₹1,400 – ₹1,850',
-    badge: 'Live on eSARAS',
+    badgeKey: 'badgeLiveEsaras',
     badgeVariant: 'success' as const,
     badgeIcon: 'verified',
     image:
       'https://lh3.googleusercontent.com/aida/ALJJyrBiVTYk_1nXjrrwKBwDm4fs9sMml0yZWZ-9QXn2vBgoxa2NY6v9RBB6rirco1qX5j6qfChnnr69DhgOdBjunWgaJ2BHGPnlSCx6dTDtjmPGmlvD1CdWOPF2v1K-WvRaiCbbiSZk0O570RiAbWFIBs922HvWlv3c35t1tlAtOOqq-GbTGIkzVr8PiZQ8OMcd4XMjO0NipLTI5HGlt2zgBhKEMX60yl7iEkbsqvXAZ3efXN4w7WWG3YQ1MxiOUDo',
   },
   {
-    title: 'Kondapalli Toy Elephant',
+    titleKey: 'homeListing2',
     price: '₹650 – ₹900',
-    badge: 'Published',
+    badgeKey: 'badgePublished',
     badgeVariant: 'published' as const,
     badgeIcon: 'check-circle',
     image:
       'https://lh3.googleusercontent.com/aida/ALJJyrAwJkopkSV-I8aBl-cxSsoLyJdiTaf2SK0C_SN5xpyQ4lfEkv_Md4f9J2yX_aXEyDdK7G7akTSp6I5sl7J5eRRoCwiHrt0BC17-B8KP0ryjP61f2I22aGz09_dThCsVs0DbsdrGFfUcdtXSeg3fwaiTRrC8d58X5KC-CKOUEgw9EfWoAQZ9Kx66hc0gtCVN0Wwv3yz-KpCVvyRasIDnNXBSCqFp3vzmwjEtbzbLCVGrS6X9vCMhEUZgIA',
   },
   {
-    title: 'Terracotta Diya Set',
+    titleKey: 'homeListing3',
     price: '₹450 – ₹650',
-    badge: 'Draft',
+    badgeKey: 'badgeDraft',
     badgeVariant: 'draft' as const,
     badgeIcon: 'edit-note',
     image:
@@ -43,35 +42,34 @@ const LISTINGS = [
 ];
 
 const COLORS = {
-  primary: '#141558',
+  primary: '#005454',
   onPrimary: '#FFFFFF',
-  primaryContainer: '#2B2D6E',
+  primaryContainer: '#0D6E6E',
   onPrimaryContainer: '#FFFFFF',
-  secondary: '#A53C1A',
-  secondaryContainer: '#FFDBD1',
-  onSecondaryContainer: '#5E1600',
-  successContainer: '#D7F5DD',
-  onSuccessContainer: '#0B461C',
-  surface: '#FFF8F3',
-  surfaceContainer: '#F5ECE5',
-  surfaceContainerLow: '#FBF2EA',
+  secondary: '#904D00',
+  secondaryContainer: '#FD9839',
+  onSecondaryContainer: '#693600',
+  successContainer: '#D3F3DF',
+  onSuccessContainer: '#0B3B21',
+  surface: '#F7FAF9',
+  surfaceContainer: '#EBEEEE',
+  surfaceContainerLow: '#F1F4F3',
   surfaceContainerLowest: '#FFFFFF',
-  surfaceVariant: '#E4E1EE',
-  onSurface: '#1F1B17',
-  onSurfaceVariant: '#464650',
-  outlineVariant: '#C7C5D2',
+  surfaceVariant: '#DAE5E4',
+  onSurface: '#181C1C',
+  onSurfaceVariant: '#3E4948',
+  outlineVariant: '#BEC9C8',
 };
 
 export default function HomeScreen({ navigation, route }: any) {
   const isPreview = route?.params?.preview === true;
   const [helpOpen, setHelpOpen] = useState(false);
 
-  const language = getAppLanguage() || 'en';
-  const t = (TRANSLATIONS as any)[language] || TRANSLATIONS.en;
+  const t = useStrings();
 
-  const goSnap = () => navigation?.navigate('Snap', { language, t, preview: isPreview });
+  const goSnap = () => navigation?.navigate('Snap', { preview: isPreview });
 
-  const goListings = () => navigation?.navigate('MyProducts', { t, preview: isPreview });
+  const goListings = () => navigation?.navigate('MyProducts', { preview: isPreview });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -89,7 +87,7 @@ export default function HomeScreen({ navigation, route }: any) {
         <View style={styles.topActions}>
           <TouchableOpacity
             style={styles.iconButton}
-            onPress={() => navigation?.navigate('Marketplace', { t, preview: isPreview })}
+            onPress={() => navigation?.navigate('Marketplace', { preview: isPreview })}
             activeOpacity={0.7}
             accessibilityLabel="Open Craft Store"
           >
@@ -117,8 +115,8 @@ export default function HomeScreen({ navigation, route }: any) {
       <View style={styles.main}>
         {/* Greeting */}
         <View style={styles.greetingBlock}>
-          <Text style={styles.greeting}>Namaste, Lakshmi Devi</Text>
-          <Text style={styles.greetingSub}>Varanasi • 3 products listed</Text>
+          <Text style={styles.greeting}>{t.homeGreeting}</Text>
+          <Text style={styles.greetingSub}>{t.homeSub}</Text>
         </View>
 
         {/* New Product action */}
@@ -126,30 +124,30 @@ export default function HomeScreen({ navigation, route }: any) {
           <View style={styles.newProductIcon}>
             <MaterialIcons name="photo-camera" size={32} color={COLORS.onPrimaryContainer} />
           </View>
-          <Text style={styles.newProductTitle}>New Product</Text>
-          <Text style={styles.newProductSub}>Take a photo & speak to sell in 5 steps</Text>
+          <Text style={styles.newProductTitle}>{t.newProduct}</Text>
+          <Text style={styles.newProductSub}>{t.newProductSub}</Text>
         </TouchableOpacity>
 
         {/* Listings */}
         <View style={styles.listingsSection}>
           <View style={styles.listingsHeader}>
-            <Text style={styles.listingsTitle}>Your Listings</Text>
+            <Text style={styles.listingsTitle}>{t.yourListings}</Text>
             <TouchableOpacity onPress={goListings} activeOpacity={0.7}>
-              <Text style={styles.viewAll}>View All</Text>
+              <Text style={styles.viewAll}>{t.viewAll}</Text>
             </TouchableOpacity>
           </View>
 
           <View style={styles.listingsList}>
             {LISTINGS.map((item) => (
               <TouchableOpacity
-                key={item.title}
+                key={item.titleKey}
                 style={styles.listingCard}
                 onPress={goListings}
                 activeOpacity={0.85}
               >
                 <Image source={{ uri: item.image }} style={styles.listingImage} />
                 <View style={styles.listingTextBlock}>
-                  <Text style={styles.listingTitle}>{item.title}</Text>
+                  <Text style={styles.listingTitle}>{t[item.titleKey]}</Text>
                   <Text style={styles.listingPrice}>{item.price}</Text>
                   <View
                     style={[
@@ -178,7 +176,7 @@ export default function HomeScreen({ navigation, route }: any) {
                         item.badgeVariant === 'draft' && styles.badgeTextDraft,
                       ]}
                     >
-                      {item.badge}
+                      {t[item.badgeKey]}
                     </Text>
                   </View>
                 </View>
@@ -193,15 +191,15 @@ export default function HomeScreen({ navigation, route }: any) {
       <View style={styles.bottomNav}>
         <TouchableOpacity style={styles.navItemActive} activeOpacity={0.7}>
           <MaterialIcons name="home" size={24} color={COLORS.primary} />
-          <Text style={styles.navLabelActive}>Home</Text>
+          <Text style={styles.navLabelActive}>{t.navHome}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem} onPress={goListings} activeOpacity={0.7}>
           <MaterialIcons name="inventory-2" size={24} color={COLORS.onSurfaceVariant} />
-          <Text style={styles.navLabel}>My Listings</Text>
+          <Text style={styles.navLabel}>{t.navMyListings}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.navItem} onPress={() => setHelpOpen(true)} activeOpacity={0.7}>
           <MaterialIcons name="help" size={24} color={COLORS.secondary} />
-          <Text style={styles.navLabelHelp}>Help (Voice)</Text>
+          <Text style={styles.navLabelHelp}>{t.helpVoice}</Text>
         </TouchableOpacity>
       </View>
 
@@ -218,7 +216,7 @@ export default function HomeScreen({ navigation, route }: any) {
               <View style={styles.modalIcon}>
                 <MaterialIcons name="volume-up" size={20} color={COLORS.onSecondaryContainer} />
               </View>
-              <Text style={styles.modalTitle}>Voice Guide (Hindi)</Text>
+              <Text style={styles.modalTitle}>{t.helpTitle}</Text>
               <TouchableOpacity
                 style={styles.modalClose}
                 onPress={() => setHelpOpen(false)}
@@ -228,11 +226,7 @@ export default function HomeScreen({ navigation, route }: any) {
               </TouchableOpacity>
             </View>
             <View style={styles.modalSteps}>
-              {[
-                'Tap "New Product" to take a photo.',
-                'Speak about your craft in your language.',
-                'Confirm price and publish with one tap.',
-              ].map((step, idx) => (
+              {[t.helpStep1, t.helpStep2, t.helpStep3].map((step, idx) => (
                 <View key={idx} style={styles.modalStep}>
                   <View style={styles.stepBadge}>
                     <Text style={styles.stepBadgeText}>{idx + 1}</Text>
@@ -246,7 +240,7 @@ export default function HomeScreen({ navigation, route }: any) {
               onPress={() => setHelpOpen(false)}
               activeOpacity={0.85}
             >
-              <Text style={styles.modalButtonText}>Got It</Text>
+              <Text style={styles.modalButtonText}>{t.gotIt}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -281,7 +275,7 @@ const styles = StyleSheet.create({
   },
   brandText: {
     fontSize: 20,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     fontWeight: '700',
     color: COLORS.onSurface,
   },
@@ -320,14 +314,14 @@ const styles = StyleSheet.create({
   },
   greeting: {
     fontSize: 24,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     lineHeight: 30,
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   greetingSub: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     color: COLORS.onSurfaceVariant,
   },
   newProductCard: {
@@ -350,14 +344,14 @@ const styles = StyleSheet.create({
   },
   newProductTitle: {
     fontSize: 24,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     lineHeight: 30,
     fontWeight: '700',
     color: COLORS.onPrimary,
   },
   newProductSub: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     color: COLORS.onPrimaryContainer,
     textAlign: 'center',
   },
@@ -371,13 +365,13 @@ const styles = StyleSheet.create({
   },
   listingsTitle: {
     fontSize: 20,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   viewAll: {
     fontSize: 14,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.primary,
   },
@@ -407,13 +401,13 @@ const styles = StyleSheet.create({
   },
   listingTitle: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   listingPrice: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'FiraCode_500Medium',
     fontWeight: '600',
     color: COLORS.primary,
   },
@@ -437,7 +431,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 12,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
   },
   badgeTextSuccess: {
@@ -482,19 +476,19 @@ const styles = StyleSheet.create({
   },
   navLabel: {
     fontSize: 12,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.onSurfaceVariant,
   },
   navLabelActive: {
     fontSize: 12,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.primary,
   },
   navLabelHelp: {
     fontSize: 12,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.secondary,
   },
@@ -528,7 +522,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     flex: 1,
     fontSize: 20,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     fontWeight: '700',
     color: COLORS.onSurface,
   },
@@ -558,14 +552,14 @@ const styles = StyleSheet.create({
   },
   stepBadgeText: {
     fontSize: 12,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.onPrimary,
   },
   stepText: {
     flex: 1,
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     color: COLORS.onSurface,
   },
   modalButton: {
@@ -578,7 +572,7 @@ const styles = StyleSheet.create({
   },
   modalButtonText: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     fontWeight: '700',
     color: COLORS.onPrimary,
   },

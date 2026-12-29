@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     zIndex: 999,
   },
   assistantBtn: {
-    backgroundColor: '#2E7D32', // Green to stand out
+    backgroundColor: '#1f6e43', // Green to stand out
     width: 64,
     height: 64,
     borderRadius: 32,

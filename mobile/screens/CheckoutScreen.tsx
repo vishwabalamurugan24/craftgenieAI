@@ -8,18 +8,19 @@ import {
   View,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useStrings } from '../utils/i18n';
 
 const COLORS = {
-  primary: '#141558',
+  primary: '#005454',
   onPrimary: '#FFFFFF',
-  surface: '#FFF8F3',
+  surface: '#F7FAF9',
   surfaceContainerLowest: '#FFFFFF',
-  surfaceContainerLow: '#FBF2EA',
-  onSurface: '#1F1B17',
-  onSurfaceVariant: '#464650',
-  outlineVariant: '#C7C5D2',
-  successContainer: '#D7F5DD',
-  onSuccessContainer: '#0B461C',
+  surfaceContainerLow: '#F1F4F3',
+  onSurface: '#181C1C',
+  onSurfaceVariant: '#3E4948',
+  outlineVariant: '#BEC9C8',
+  successContainer: '#D3F3DF',
+  onSuccessContainer: '#0B3B21',
 };
 
 type PaymentMethod = 'upi' | 'cod';
@@ -27,20 +28,20 @@ type PaymentMethod = 'upi' | 'cod';
 const PAYMENT_OPTIONS: {
   id: PaymentMethod;
   icon: 'qr-code-2' | 'payments';
-  title: string;
-  subtitle: string;
+  titleKey: string;
+  subKey: string;
 }[] = [
   {
     id: 'upi',
     icon: 'qr-code-2',
-    title: 'UPI (GPay / PhonePe)',
-    subtitle: 'Fast & zero extra fee',
+    titleKey: 'coUpiTitle',
+    subKey: 'coUpiSub',
   },
   {
     id: 'cod',
     icon: 'payments',
-    title: 'Cash on Delivery',
-    subtitle: 'Pay when craft arrives',
+    titleKey: 'coCodTitle',
+    subKey: 'coCodSub',
   },
 ];
 
@@ -54,6 +55,7 @@ function formatRupees(amount: number) {
 }
 
 export default function CheckoutScreen({ navigation, route }: any) {
+  const t = useStrings();
   const product = route?.params?.product;
   const productPrice = Number(product?.price);
   const cartTotal = Number(route?.params?.total);
@@ -74,11 +76,11 @@ export default function CheckoutScreen({ navigation, route }: any) {
             style={styles.backButton}
             onPress={() => navigation?.goBack()}
             activeOpacity={0.7}
-            accessibilityLabel="Back to cart"
+            accessibilityLabel={t.backToCart}
           >
             <MaterialIcons name="arrow-back" size={20} color={COLORS.onSurface} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Checkout</Text>
+          <Text style={styles.headerTitle}>{t.coHeader}</Text>
         </View>
 
         {!orderPlaced ? (
@@ -87,9 +89,9 @@ export default function CheckoutScreen({ navigation, route }: any) {
               {/* Delivery Address */}
               <View style={styles.card}>
                 <View style={styles.cardTopRow}>
-                  <Text style={styles.cardLabel}>Delivery Address</Text>
+                  <Text style={styles.cardLabel}>{t.coDeliveryAddress}</Text>
                   <TouchableOpacity activeOpacity={0.7}>
-                    <Text style={styles.cardLabel}>Change</Text>
+                    <Text style={styles.cardLabel}>{t.coChange}</Text>
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.cardTitle}>Ananya Sharma</Text>
@@ -100,7 +102,7 @@ export default function CheckoutScreen({ navigation, route }: any) {
 
               {/* Payment Options */}
               <View style={styles.paymentSection}>
-                <Text style={styles.sectionTitle}>Choose Payment Method</Text>
+                <Text style={styles.sectionTitle}>{t.coChoosePayment}</Text>
                 {PAYMENT_OPTIONS.map((option) => {
                   const selected = payment === option.id;
                   return (
@@ -117,8 +119,8 @@ export default function CheckoutScreen({ navigation, route }: any) {
                           color={selected ? COLORS.primary : COLORS.onSurfaceVariant}
                         />
                         <View style={styles.payTextWrap}>
-                          <Text style={styles.payTitle}>{option.title}</Text>
-                          <Text style={styles.paySubtitle}>{option.subtitle}</Text>
+                          <Text style={styles.payTitle}>{t[option.titleKey]}</Text>
+                          <Text style={styles.paySubtitle}>{t[option.subKey]}</Text>
                         </View>
                       </View>
                       {selected && (
@@ -131,7 +133,7 @@ export default function CheckoutScreen({ navigation, route }: any) {
 
               {/* Total Summary */}
               <View style={styles.totalCard}>
-                <Text style={styles.sectionTitle}>Payable Total</Text>
+                <Text style={styles.sectionTitle}>{t.coPayableTotal}</Text>
                 <Text style={styles.totalAmount}>₹{formatRupees(payableTotal)}</Text>
               </View>
             </View>
@@ -145,7 +147,7 @@ export default function CheckoutScreen({ navigation, route }: any) {
               >
                 <MaterialIcons name="lock" size={20} color={COLORS.onPrimary} />
                 <Text style={styles.primaryButtonText}>
-                  Place Order — ₹{formatRupees(payableTotal)}
+                  {`${t.coPlaceOrder} — ₹${formatRupees(payableTotal)}`}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -156,10 +158,8 @@ export default function CheckoutScreen({ navigation, route }: any) {
               <View style={styles.successCircle}>
                 <MaterialIcons name="check-circle" size={28} color={COLORS.onSuccessContainer} />
               </View>
-              <Text style={styles.successTitle}>Order Placed!</Text>
-              <Text style={styles.successText}>
-                Order #CG-4829 is confirmed. Artisan Lakshmi Devi has been notified to pack your craft.
-              </Text>
+              <Text style={styles.successTitle}>{t.coOrderPlaced}</Text>
+              <Text style={styles.successText}>{t.coOrderPlacedBody}</Text>
             </View>
 
             <View style={styles.successFooter}>
@@ -169,20 +169,19 @@ export default function CheckoutScreen({ navigation, route }: any) {
                   navigation?.navigate('OrdersTracking', {
                     product,
                     total: payableTotal,
-                    t: route?.params?.t,
                   })
                 }
                 activeOpacity={0.85}
               >
                 <MaterialIcons name="local-shipping" size={20} color={COLORS.onPrimary} />
-                <Text style={styles.primaryButtonText}>Track My Order</Text>
+                <Text style={styles.primaryButtonText}>{t.coTrack}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.secondaryButton}
                 onPress={() => navigation?.navigate('Marketplace')}
                 activeOpacity={0.85}
               >
-                <Text style={styles.secondaryButtonText}>Continue Shopping</Text>
+                <Text style={styles.secondaryButtonText}>{t.cartContinue}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -221,7 +220,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     lineHeight: 26,
     fontWeight: '700',
     color: COLORS.onSurface,
@@ -249,7 +248,7 @@ const styles = StyleSheet.create({
   },
   cardLabel: {
     fontSize: 14,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 18,
     letterSpacing: 0.1,
     fontWeight: '700',
@@ -257,14 +256,14 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   cardBody: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     color: COLORS.onSurfaceVariant,
   },
@@ -273,7 +272,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 20,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     lineHeight: 26,
     fontWeight: '700',
     color: COLORS.onSurface,
@@ -306,14 +305,14 @@ const styles = StyleSheet.create({
   },
   payTitle: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     fontWeight: '700',
     color: COLORS.onSurface,
   },
   paySubtitle: {
     fontSize: 16,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 24,
     color: COLORS.onSurfaceVariant,
   },
@@ -329,7 +328,7 @@ const styles = StyleSheet.create({
   },
   totalAmount: {
     fontSize: 24,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'FiraCode_500Medium',
     lineHeight: 30,
     fontWeight: '700',
     color: COLORS.primary,
@@ -358,7 +357,7 @@ const styles = StyleSheet.create({
   },
   primaryButtonText: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 22,
     fontWeight: '700',
     color: COLORS.onPrimary,
@@ -384,7 +383,7 @@ const styles = StyleSheet.create({
   },
   successTitle: {
     fontSize: 28,
-    fontFamily: 'Cormorant_700Bold',
+    fontFamily: 'BricolageGrotesque_700Bold',
     lineHeight: 34,
     letterSpacing: -0.25,
     fontWeight: '800',
@@ -393,7 +392,7 @@ const styles = StyleSheet.create({
   },
   successText: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 26,
     color: COLORS.onSurfaceVariant,
     textAlign: 'center',
@@ -415,7 +414,7 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontSize: 18,
-    fontFamily: 'Lato_400Regular',
+    fontFamily: 'InstrumentSans_400Regular',
     lineHeight: 22,
     fontWeight: '700',
     color: COLORS.primary,

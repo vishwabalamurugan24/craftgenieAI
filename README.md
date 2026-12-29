@@ -33,7 +33,7 @@ Tests:
 pytest tests -q
 ```
 
-Database setup: run `backend/migrations/001_listings_status_tags.sql` in the Supabase SQL Editor. It adds the `status` and `tags` columns to `listings` and creates the public `craft-media` storage bucket.
+Database setup: run `backend/migrations/001_listings_status_tags.sql` in the Supabase SQL Editor. It adds the `status` and `tags` columns to `listings` and creates the public `craft-media` storage bucket. Also run `backend/migrations/004_listings_localized.sql` to add `language`, `title_local` and `description_local` to `listings`; the app stores the artisan's language text there and keeps English in `title` and `description_en` for eSARAS.
 
 ## Run the mobile app
 

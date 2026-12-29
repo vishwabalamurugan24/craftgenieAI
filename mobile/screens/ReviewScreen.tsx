@@ -13,13 +13,14 @@ import {
 } from 'react-native';
 
 import Assistant from '../components/Assistant';
-import { TRANSLATIONS } from '../utils/translations';
+import { useStrings } from '../utils/i18n';
 import { getAppLanguage } from '../utils/languageStore';
 import { BACKEND_URL } from '../utils/config';
-import { buildListingText } from '../utils/listingText';
+import { buildLocalTitle } from '../utils/listingText';
 
 type Option = {
   style: string;
+  text?: string;
   en: string;
   hi: string;
   tags: string[];
@@ -47,16 +48,16 @@ function readableError(data: any, fallback: string): string {
 }
 
 export default function ReviewScreen({ navigation, route }: any) {
-  const lang = route.params?.language || getAppLanguage() || 'en';
-  const t = route.params?.t || (TRANSLATIONS as any)[lang] || TRANSLATIONS.en;
+  const language = getAppLanguage() || 'en';
+  const t = useStrings();
   const isPreview = route.params?.preview === true;
   const { photoUri, audioUri, suggestedPrice } = route.params || {};
-  const language = lang;
 
   const [options, setOptions] = useState<Option[]>(
     isPreview
       ? [{
           style: 'traditional',
+          text: t.optionPreview,
           en: 'Handwoven cotton scarf with a soft natural-dyed finish.',
           hi: 'मुलायम प्राकृतिक रंग की फिनिश वाला हाथ से बुना सूती स्कार्फ।',
           tags: ['handwoven', 'cotton'],
@@ -65,7 +66,7 @@ export default function ReviewScreen({ navigation, route }: any) {
   );
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [transcript, setTranscript] = useState(
-    isPreview ? 'A handwoven cotton scarf with a natural-dyed finish.' : ''
+    isPreview ? t.optionPreview : ''
   );
   const [isLoading, setIsLoading] = useState(!isPreview);
   const [isSaving, setIsSaving] = useState(false);
@@ -114,7 +115,7 @@ export default function ReviewScreen({ navigation, route }: any) {
       try {
         data = JSON.parse(responseText);
       } catch (e) {
-        setAiError('The server sent an answer we could not read. Please try again.');
+        setAiError(t.errServerAnswer);
         return;
       }
 
@@ -122,7 +123,7 @@ export default function ReviewScreen({ navigation, route }: any) {
         setAiError(
           readableError(
             data,
-            `Could not create the description. The server said: ${response.status}.`
+            `${t.errCreateDesc} ${response.status}`
           )
         );
         return;
@@ -133,7 +134,7 @@ export default function ReviewScreen({ navigation, route }: any) {
       setSelectedIndex(0);
     } catch (error: any) {
       setAiError(
-        `Could not reach the server. Check that the backend runs at ${BACKEND_URL}.`
+        `${t.errBackendRuns} ${BACKEND_URL}`
       );
     } finally {
       setIsLoading(false);
@@ -141,13 +142,15 @@ export default function ReviewScreen({ navigation, route }: any) {
   };
 
   const selected = options[selectedIndex];
-  const title = selected ? selected.en.trim().split(/\s+/).slice(0, 6).join(' ') : '';
+  const title = selected ? buildLocalTitle(selected.en) : '';
+  const localDescription = selected ? selected.text || selected.en : '';
+  const localTitle = buildLocalTitle(localDescription);
 
   const saveListing = async (status: 'draft' | 'active') => {
     if (isPreview) return;
 
     if (!selected) {
-      Alert.alert('Error', 'Please choose a description first.');
+      Alert.alert(t.alertError, t.errChooseDesc);
       return;
     }
 
@@ -159,8 +162,11 @@ export default function ReviewScreen({ navigation, route }: any) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title,
+          title_local: localTitle,
           description_en: selected.en,
           description_hi: selected.hi,
+          description_local: localDescription,
+          language,
           price: suggestedPrice,
           image_base64: photoUri,
           tags: selected.tags,
@@ -169,34 +175,36 @@ export default function ReviewScreen({ navigation, route }: any) {
       });
 
       if (!response.ok) {
-        let message = 'Could not save the listing.';
+        let message = t.errSaveListing;
         try {
           const error = await response.json();
           message = error.detail || message;
         } catch (e) {
           // ignore parse error
         }
-        Alert.alert('Save Failed', message);
+        Alert.alert(t.saveFailedTitle, message);
         return;
       }
 
       if (status === 'draft') {
-        Alert.alert('Draft saved', 'You can finish this listing later from My Shop.', [
-          { text: 'OK', onPress: () => navigation.navigate('Home') },
+        Alert.alert(t.draftSavedTitle, t.draftSavedBody, [
+          { text: t.ok, onPress: () => navigation.navigate('Home') },
         ]);
         return;
       }
 
       navigation.navigate('Publish', {
         photoUri,
-        title,
+        title: localTitle,
+        title_en: title,
         suggestedPrice,
         priceRange: `₹${suggestedPrice}`,
-        description: selected.en,
+        description: localDescription,
+        description_en: selected.en,
       });
     } catch (error) {
       console.error(error);
-      Alert.alert('Network Error', 'Could not connect to the server.');
+      Alert.alert(t.netErrTitle, t.netErrConnect);
     } finally {
       setIsSaving(false);
     }
@@ -221,7 +229,7 @@ export default function ReviewScreen({ navigation, route }: any) {
 
         {isLoading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#8B4513" />
+            <ActivityIndicator size="large" color="#005454" />
             <Text style={styles.loadingText}>{t.loadingAI}</Text>
           </View>
         ) : options.length === 0 ? (
@@ -229,14 +237,14 @@ export default function ReviewScreen({ navigation, route }: any) {
             {aiError ? (
               <Text style={styles.errorText}>{aiError}</Text>
             ) : (
-              <Text style={styles.loadingText}>No description yet.</Text>
+              <Text style={styles.loadingText}>{t.reviewNoDesc}</Text>
             )}
             {audioUri ? (
               <TouchableOpacity onPress={generateAIDescription} style={styles.retryButton}>
-                <Text style={styles.retryText}>Try again</Text>
+                <Text style={styles.retryText}>{t.reviewTryAgain}</Text>
               </TouchableOpacity>
             ) : (
-              <Text style={styles.helper}>Record your voice in the previous step.</Text>
+              <Text style={styles.helper}>{t.reviewRecordVoice}</Text>
             )}
           </View>
         ) : (
@@ -255,10 +263,9 @@ export default function ReviewScreen({ navigation, route }: any) {
                     <View style={[styles.radio, isSelected && styles.radioSelected]}>
                       {isSelected && <View style={styles.radioDot} />}
                     </View>
-                    <Text style={styles.optionStyle}>{option.style.toUpperCase()}</Text>
+                    <Text style={styles.optionStyle}>{`${t.reviewOption} ${index + 1}`}</Text>
                   </View>
-                  <Text style={styles.optionText}>{option.en}</Text>
-                  <Text style={styles.optionHindi}>{option.hi}</Text>
+                  <Text style={styles.optionText}>{option.text || option.en}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -299,38 +306,37 @@ export default function ReviewScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fdf8f0' },
+  container: { flex: 1, backgroundColor: '#f7faf9' },
   scrollContent: { padding: 24, paddingBottom: 160 },
   header: { marginBottom: 20, alignItems: 'center' },
-  headerTitle: { fontSize: 24, fontWeight: 'bold', color: '#8B4513' },
+  headerTitle: { fontSize: 24, fontWeight: 'bold', color: '#005454' },
   headerSubtitle: { fontSize: 16, color: '#666', textAlign: 'center', marginTop: 8 },
-  productImage: { width: '100%', height: 250, borderRadius: 16, marginBottom: 20, borderWidth: 2, borderColor: '#e8d5b7' },
+  productImage: { width: '100%', height: 250, borderRadius: 16, marginBottom: 20, borderWidth: 2, borderColor: '#BEC9C8' },
   priceContainer: { backgroundColor: '#e8f5e9', padding: 16, borderRadius: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, borderWidth: 1, borderColor: '#a5d6a7' },
-  priceLabel: { fontSize: 18, fontWeight: '600', color: '#2e7d32' },
-  priceValue: { fontSize: 28, fontWeight: 'bold', color: '#1b5e20' },
+  priceLabel: { fontSize: 18, fontWeight: '600', color: '#1F6E43' },
+  priceValue: { fontSize: 28, fontFamily: 'FiraCode_500Medium', fontWeight: 'bold', color: '#1b5e20' },
   loadingContainer: { alignItems: 'center', marginTop: 40 },
-  loadingText: { marginTop: 16, fontSize: 16, color: '#8B4513', textAlign: 'center', fontWeight: '600' },
+  loadingText: { marginTop: 16, fontSize: 16, color: '#005454', textAlign: 'center', fontWeight: '600' },
   helper: { marginTop: 8, color: '#666', fontSize: 14, textAlign: 'center' },
   errorText: { marginTop: 8, color: '#b3261e', fontSize: 16, fontWeight: '600', textAlign: 'center', lineHeight: 22 },
-  retryButton: { marginTop: 16, paddingVertical: 12, paddingHorizontal: 24, backgroundColor: '#8B4513', borderRadius: 12 },
+  retryButton: { marginTop: 16, paddingVertical: 12, paddingHorizontal: 24, backgroundColor: '#005454', borderRadius: 12 },
   retryText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   pickTitle: { fontSize: 18, fontWeight: '700', color: '#333', marginBottom: 12 },
-  optionCard: { backgroundColor: '#fff', borderWidth: 2, borderColor: '#e8d5b7', borderRadius: 16, padding: 16, marginBottom: 14 },
-  optionCardSelected: { borderColor: '#2e7d32', backgroundColor: '#f2fbf3' },
+  optionCard: { backgroundColor: '#fff', borderWidth: 2, borderColor: '#BEC9C8', borderRadius: 16, padding: 16, marginBottom: 14 },
+  optionCardSelected: { borderColor: '#1F6E43', backgroundColor: '#f2fbf3' },
   optionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#8B4513', justifyContent: 'center', alignItems: 'center', marginRight: 10 },
-  radioSelected: { borderColor: '#2e7d32' },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#2e7d32' },
-  optionStyle: { fontSize: 13, fontWeight: '700', color: '#8B4513', letterSpacing: 1 },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#005454', justifyContent: 'center', alignItems: 'center', marginRight: 10 },
+  radioSelected: { borderColor: '#1F6E43' },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#1F6E43' },
+  optionStyle: { fontSize: 13, fontWeight: '700', color: '#005454', letterSpacing: 1 },
   optionText: { fontSize: 16, color: '#333', lineHeight: 23 },
-  optionHindi: { fontSize: 14, color: '#777', marginTop: 10, lineHeight: 21 },
   transcriptBox: { backgroundColor: '#fff8ec', borderRadius: 12, padding: 14, marginTop: 6, borderWidth: 1, borderColor: '#f0dfc0' },
-  transcriptLabel: { fontSize: 12, fontWeight: '700', color: '#8B4513', marginBottom: 6, letterSpacing: 1 },
+  transcriptLabel: { fontSize: 12, fontWeight: '700', color: '#005454', marginBottom: 6, letterSpacing: 1 },
   transcriptText: { fontSize: 14, color: '#555', lineHeight: 20 },
-  footer: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 20, backgroundColor: '#fdf8f0', borderTopWidth: 1, borderTopColor: '#e8d5b7', flexDirection: 'row', gap: 12 },
-  draftButton: { flex: 1, paddingVertical: 18, borderRadius: 16, alignItems: 'center', borderWidth: 2, borderColor: '#8B4513', backgroundColor: '#fff' },
-  draftText: { color: '#8B4513', fontSize: 17, fontWeight: '700' },
-  cta: { flex: 1.4, backgroundColor: '#2e7d32', paddingVertical: 18, borderRadius: 16, alignItems: 'center' },
+  footer: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 20, backgroundColor: '#f7faf9', borderTopWidth: 1, borderTopColor: '#BEC9C8', flexDirection: 'row', gap: 12 },
+  draftButton: { flex: 1, paddingVertical: 18, borderRadius: 16, alignItems: 'center', borderWidth: 2, borderColor: '#005454', backgroundColor: '#fff' },
+  draftText: { color: '#005454', fontSize: 17, fontWeight: '700' },
+  cta: { flex: 1.4, backgroundColor: '#1F6E43', paddingVertical: 18, borderRadius: 16, alignItems: 'center' },
   ctaDisabled: { opacity: 0.5 },
   ctaText: { color: '#fff', fontSize: 18, fontWeight: '700' },
 });

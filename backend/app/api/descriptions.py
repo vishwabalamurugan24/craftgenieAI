@@ -36,10 +36,13 @@ async def to_description(
         if not transcript["text"]:
             raise HTTPException(422, "We could not hear any words. Please record again.")
 
+        supported = {"hi", "ta", "te", "bn", "ml", "en"}
+        out_lang = language if language in supported else transcript["language"]
         options = await generate_description_options(
             transcript=transcript["text"],
             detected_language=transcript["language"],
             craft_type=craft_type,
+            output_language=out_lang,
         )
     except HTTPException:
         raise
@@ -56,6 +59,7 @@ async def to_description(
         # First option is also returned on its own, for older clients.
         "description_en": options[0]["en"],
         "description_hi": options[0]["hi"],
+        "description_text": options[0].get("text", options[0]["en"]),
         "tags": options[0]["tags"],
         "options": options,
     }

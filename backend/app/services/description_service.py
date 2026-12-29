@@ -12,13 +12,15 @@ SYSTEM_PROMPT = """You are an assistant that helps Indian artisans write product
 You will receive:
 - A raw transcript of the artisan speaking about their product in an Indian language
 - The detected language of the transcript
+- The output language the artisan wants (a language code such as hi, ta, te, bn, ml, en)
 - The craft type
 
 Return a JSON object with one key, "options". It must hold exactly three objects.
 Each object has these keys:
 - "style": a short English label such as "simple", "story" or "short"
-- "en": a professional English product description, 60-100 words
-- "hi": a Hindi translation of the same description
+- "text": a professional product description in the requested output language, 60-100 words. Write ONLY in that language's script. Do not mix other languages.
+- "en": the same description in English
+- "hi": the same description in Hindi (Devanagari)
 - "tags": a list of 5-8 short SEO keyword tags in English
 
 Make the three options clearly different:
@@ -75,13 +77,25 @@ def _ask_model(user_message: str, model: str) -> str:
         temperature=0.4,
         max_tokens=2500,
         response_format={"type": "json_object"},
+        timeout=45,
     )
     return response.choices[0].message.content
+
+
+LANGUAGE_NAMES = {
+    "hi": "Hindi (Devanagari script)",
+    "ta": "Tamil (Tamil script)",
+    "te": "Telugu (Telugu script)",
+    "bn": "Bengali (Bengali script)",
+    "ml": "Malayalam (Malayalam script)",
+    "en": "English",
+}
 
 
 def _fallback_option(transcript: str) -> dict:
     return {
         "style": "simple",
+        "text": transcript,
         "en": transcript,
         "hi": transcript,
         "tags": ["handmade", "artisan"],
@@ -93,11 +107,15 @@ async def generate_description_options(
     detected_language: str,
     craft_type: str = "other",
     count: int = 3,
+    output_language: str = "en",
 ) -> list[dict]:
     """Return up to `count` different listing descriptions for the artisan to pick from."""
+    out_lang = output_language if output_language in LANGUAGE_NAMES else "en"
     user_message = (
         f"Transcript (language: {detected_language}):\n{transcript}\n\n"
         f"Craft type: {CRAFT_NAMES.get(craft_type, craft_type)}\n"
+        f"Output language: {LANGUAGE_NAMES[out_lang]} ({out_lang}). "
+        f"Put the {LANGUAGE_NAMES[out_lang]} description in \"text\".\n"
         f"Write {count} options."
     )
 
@@ -123,13 +141,18 @@ async def generate_description_options(
 
     options: list[dict] = []
     for index, item in enumerate(raw_options[:count]):
-        if not isinstance(item, dict) or not item.get("en"):
+        if not isinstance(item, dict) or not (item.get("en") or item.get("text")):
             continue
+        en_text = item.get("en") or item.get("text") or ""
+        hi_text = item.get("hi") or item.get("text") or en_text
+        text_value = item.get("text") or (hi_text if out_lang == "hi" else en_text)
         options.append(
             {
                 "style": item.get("style") or f"option {index + 1}",
-                "en": item["en"],
-                "hi": item.get("hi") or item["en"],
+                "lang": out_lang,
+                "text": text_value,
+                "en": en_text,
+                "hi": hi_text,
                 "tags": item.get("tags") if isinstance(item.get("tags"), list) else [],
             }
         )

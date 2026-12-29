@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 50,
     right: 20,
-    backgroundColor: '#8B4513',
+    backgroundColor: '#005454',
     width: 44,
     height: 44,
     borderRadius: 22,

@@ -9,12 +9,12 @@ import {
   Image,
 } from 'react-native';
 import { useAudioRecorder, AudioModule, setAudioModeAsync } from 'expo-audio';
-import { TRANSLATIONS } from '../utils/translations';
+import { useStrings } from '../utils/i18n';
 import { getAppLanguage } from '../utils/languageStore';
 
 export default function SpeakScreen({ navigation, route }: any) {
-  const lang = route.params?.language || getAppLanguage() || 'en';
-  const t = route.params?.t || (TRANSLATIONS as any)[lang] || TRANSLATIONS.en;
+  const lang = getAppLanguage() || 'en';
+  const t = useStrings();
   const isPreview = route.params?.preview === true;
   const [isRecording, setIsRecording] = useState(false);
   const [hasRecorded, setHasRecorded] = useState(false);
@@ -36,7 +36,7 @@ export default function SpeakScreen({ navigation, route }: any) {
     try {
       const status = await AudioModule.requestRecordingPermissionsAsync();
       if (!status.granted) {
-        alert('Please grant microphone permissions.');
+        alert(t.micPermission);
         return;
       }
 
@@ -47,7 +47,7 @@ export default function SpeakScreen({ navigation, route }: any) {
       setIsRecording(true);
     } catch (err) {
       console.error('Failed to start recording', err);
-      alert('Could not start recording.');
+      alert(t.micStartError);
     }
   };
 
@@ -70,7 +70,7 @@ export default function SpeakScreen({ navigation, route }: any) {
   const handleNext = () => {
     if (!recordedUri) return;
     // IMPORTANT: We pass 't' forward so the next screen knows the language
-    navigation.navigate('Price', { photoUri, language, audioUri: recordedUri, t });
+    navigation.navigate('Price', { photoUri, audioUri: recordedUri });
   };
 
   return (
@@ -95,7 +95,7 @@ export default function SpeakScreen({ navigation, route }: any) {
         
         <Text style={styles.statusText}>
           {isPreview
-            ? 'Recording is disabled in this preview.'
+            ? t.speakPreviewOff
             : isRecording
               ? t.listening
               : hasRecorded
@@ -118,19 +118,19 @@ export default function SpeakScreen({ navigation, route }: any) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fdf8f0', justifyContent: 'space-between' },
+  container: { flex: 1, backgroundColor: '#f7faf9', justifyContent: 'space-between' },
   header: { padding: 24, alignItems: 'center' },
-  headerTitle: { fontSize: 24, fontWeight: 'bold', color: '#8B4513' },
+  headerTitle: { fontSize: 24, fontWeight: 'bold', color: '#005454' },
   headerSubtitle: { fontSize: 16, color: '#666', textAlign: 'center', marginTop: 8 },
-  thumbnail: { width: 150, height: 150, borderRadius: 16, alignSelf: 'center', borderWidth: 2, borderColor: '#e8d5b7' },
+  thumbnail: { width: 150, height: 150, borderRadius: 16, alignSelf: 'center', borderWidth: 2, borderColor: '#BEC9C8' },
   recordSection: { alignItems: 'center', justifyContent: 'center', flex: 1 },
-  recordButton: { width: 120, height: 120, borderRadius: 60, backgroundColor: '#8B4513', justifyContent: 'center', alignItems: 'center', marginBottom: 24 },
-  recordButtonActive: { backgroundColor: '#d32f2f', transform: [{ scale: 1.1 }] },
+  recordButton: { width: 120, height: 120, borderRadius: 60, backgroundColor: '#005454', justifyContent: 'center', alignItems: 'center', marginBottom: 24 },
+  recordButtonActive: { backgroundColor: '#BA1A1A', transform: [{ scale: 1.1 }] },
   micIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff' },
   stopIcon: { width: 40, height: 40, backgroundColor: '#fff' },
   statusText: { fontSize: 18, fontWeight: '600', color: '#333' },
   footer: { padding: 24 },
-  cta: { backgroundColor: '#8B4513', paddingVertical: 18, borderRadius: 16, alignItems: 'center' },
-  ctaDisabled: { backgroundColor: '#d4b896' },
+  cta: { backgroundColor: '#005454', paddingVertical: 18, borderRadius: 16, alignItems: 'center' },
+  ctaDisabled: { backgroundColor: '#D7DBDA' },
   ctaText: { color: '#fff', fontSize: 20, fontWeight: '700' },
 });
