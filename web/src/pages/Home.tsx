@@ -72,7 +72,7 @@ export default function Home() {
               {loading ? t('Loading listings…') : `${listings.length} ${listings.length === 1 ? t('active listing') : t('active listings')}`}
             </p>
           </div>
-          <button type="button" aria-label={t("Open Genie Voice Help")} className="relative w-14 h-14 rounded-full bg-light-secondary-container p-0.5 shadow-[0_6px_16px_-2px_rgba(144,77,0,0.3)] shrink-0">
+          <button type="button" aria-label={t("Open Genie Voice Help")} onClick={() => (document.querySelector('button[aria-label="Open Genie Guide"]') as HTMLElement | null)?.click()} className="relative w-14 h-14 rounded-full bg-light-secondary-container p-0.5 shadow-[0_6px_16px_-2px_rgba(144,77,0,0.3)] shrink-0">
             <img src="/mockup/home/image_1.png" alt="Genie Voice Assistant" className="w-full h-full rounded-full object-cover border-2 border-light-surface-container-lowest" />
             <span className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-success border-2 border-light-surface-container-lowest" />
           </button>
