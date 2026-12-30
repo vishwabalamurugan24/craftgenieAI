@@ -41,8 +41,22 @@ export function toGuideProduct(item: any, lang: string) {
   };
 }
 
-// Short title in the artisan's language. Stops at a clause break, then at 6 words.
+// Short product name from a description. Used when the AI sends no title.
 const CLAUSE_END = /[,;:.!?\u0964\u0965\u2013\u2014\u2022]/;
+const TITLE_LEADING = new Set([
+  'this',
+  'these',
+  'that',
+  'those',
+  'a',
+  'an',
+  'the',
+  'our',
+  'your',
+  'introducing',
+  'presenting',
+  'experience',
+]);
 const TITLE_STOP_WORDS = new Set([
   'is',
   'are',
@@ -54,7 +68,9 @@ const TITLE_STOP_WORDS = new Set([
   'and',
   'made',
   'crafted',
+  'handcrafted',
   'handmade',
+  'handwoven',
   'from',
   'of',
   'in',
@@ -65,16 +81,47 @@ const TITLE_STOP_WORDS = new Set([
   'for',
   'to',
   'on',
+  'featuring',
+  'features',
+  'blends',
+  'combines',
+  'designed',
+  'comes',
+  'offers',
+  'brings',
+  'showcases',
+  'has',
+  'have',
+  'uses',
+  'using',
+  'perfect',
+  'ideal',
+  'whose',
+  'can',
+  'will',
+  'it',
+  'its',
 ]);
 
+const bare = (word: string) =>
+  word.replace(/^["'(\u201c\u2018]+|["'),.;:!?\u201d\u2019]+$/g, '').toLowerCase();
+
 export function buildLocalTitle(text: string): string {
-  const firstClause = (text || '').trim().split(CLAUSE_END)[0] || '';
-  const words = firstClause.split(/\s+/).filter(Boolean).slice(0, 6);
-  // Drop a trailing joining word so the title does not stop on "crafted from".
-  while (words.length > 1 && TITLE_STOP_WORDS.has(words[words.length - 1].toLowerCase())) {
-    words.pop();
+  const clean = (text || '').replace(/\s+/g, ' ').trim();
+  const firstClause = clean.split(CLAUSE_END)[0].trim();
+  const words = firstClause.split(' ').filter(Boolean);
+  while (words.length && TITLE_LEADING.has(bare(words[0]))) words.shift();
+  while (words.length && TITLE_STOP_WORDS.has(bare(words[0]))) words.shift();
+  const kept: string[] = [];
+  for (const word of words) {
+    if (TITLE_STOP_WORDS.has(bare(word)) && kept.length) break;
+    kept.push(word);
+    if (kept.length >= 5) break;
   }
-  return words.join(' ') || (text || '').trim().slice(0, 60);
+  while (kept.length && TITLE_STOP_WORDS.has(bare(kept[kept.length - 1]))) kept.pop();
+  const title = kept.join(' ').replace(/[\s,;:\-\u2013\u2014]+$/, '');
+  const out = title || firstClause.slice(0, 60).trim();
+  return out.charAt(0).toUpperCase() + out.slice(1);
 }
 
 // Title to show in the app: the saved language version, else English.

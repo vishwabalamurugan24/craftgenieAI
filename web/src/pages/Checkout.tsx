@@ -5,6 +5,7 @@ import { placeOrder, useOrders } from '../lib/orders'
 import { addSold } from '../lib/sold'
 import { useAuth } from '../lib/auth'
 import { useT } from '../lib/i18n'
+import BrandLogo from '../components/BrandLogo'
 
 type PaymentMethod = 'UPI' | 'Cash on Delivery'
 
@@ -66,16 +67,19 @@ export default function Checkout() {
   return (
     <div className="min-h-screen max-w-[390px] mx-auto bg-light-surface flex flex-col justify-between">
       <div>
-        <header className="sticky top-0 z-20 bg-light-surface/90 backdrop-blur-md border-b border-light-outline-variant/50 px-page-margin py-gutter-md flex items-center justify-between">
-          <button
-            onClick={() => navigate('/cart')}
-            aria-label={t('Back to Cart')}
-            className="w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center hover:bg-light-surface-container-low transition-colors"
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
-          </button>
+        <header className="sticky top-0 z-20 bg-light-surface/90 backdrop-blur-md border-b border-light-outline-variant/50 px-page-margin py-gutter-md flex flex-col gap-gutter-sm">
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => navigate('/cart')}
+              aria-label={t('Back to Cart')}
+              className="w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center hover:bg-light-surface-container-low transition-colors"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+            </button>
+            <BrandLogo />
+            <div className="w-11" />
+          </div>
           <h1 className="font-title text-title-lg text-light-on-surface tracking-tight">{t('Checkout')}</h1>
-          <div className="w-11" />
         </header>
 
         <main className="px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">

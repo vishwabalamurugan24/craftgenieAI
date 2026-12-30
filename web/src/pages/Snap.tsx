@@ -4,6 +4,7 @@ import { cleanImage } from '../lib/api'
 import { compressPhoto, setDraft } from '../lib/draft'
 import { useT } from '../lib/i18n'
 import { speakText } from '../lib/language'
+import BrandLogo from '../components/BrandLogo'
 
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -153,7 +154,7 @@ export default function Snap() {
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
             </button>
-            <span className="font-label text-label-lg text-light-on-surface">{t('Step 1 of 5 • SNAP')}</span>
+            <BrandLogo />
             <button
               type="button"
               onClick={speakHelp}
@@ -163,6 +164,7 @@ export default function Snap() {
               <span className="font-label text-label-sm">{t('Help')}</span>
             </button>
           </div>
+          <span className="font-label text-label-lg text-light-on-surface text-center">{t('Step 1 of 5 • SNAP')}</span>
           <div className="grid grid-cols-5 gap-gutter-xs" aria-label={t("Step progress")}>
             <div className="h-1.5 rounded-full bg-light-primary" />
             <div className="h-1.5 rounded-full bg-light-surface-container-highest" />

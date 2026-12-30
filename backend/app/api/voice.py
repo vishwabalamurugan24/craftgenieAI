@@ -113,7 +113,14 @@ async def transcribe(file: UploadFile = File(...), language: str = Form("auto"))
         raise HTTPException(400, detail="No audio")
     tmp_path = None
     try:
-        suffix = ".wav" if (file.filename or "").lower().endswith(".wav") else ".webm"
+        name = (file.filename or "").lower()
+        suffix = ".wav"
+        for ext in (".m4a", ".mp4", ".ogg", ".mp3", ".webm", ".wav"):
+            if name.endswith(ext):
+                suffix = ext
+                break
+        else:
+            suffix = ".webm"
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
             tmp.write(audio)
             tmp_path = tmp.name

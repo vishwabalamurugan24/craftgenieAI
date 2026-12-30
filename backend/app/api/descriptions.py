@@ -57,6 +57,8 @@ async def to_description(
         "transcript": transcript["text"],
         "detected_language": transcript["language"],
         # First option is also returned on its own, for older clients.
+        "title": options[0]["title"],
+        "title_local": options[0]["title_local"],
         "description_en": options[0]["en"],
         "description_hi": options[0]["hi"],
         "description_text": options[0].get("text", options[0]["en"]),

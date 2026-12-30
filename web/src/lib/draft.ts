@@ -1,5 +1,7 @@
 export type DescriptionOption = {
   style: string
+  title?: string
+  title_local?: string
   en: string
   hi: string
   tags: string[]
@@ -15,6 +17,7 @@ export type Draft = {
   cleanedDescription?: string
   price?: number
   title?: string
+  title_local?: string
 }
 
 const KEY = 'craftgenie_draft_v1'

@@ -8,6 +8,7 @@ import { speakText } from '../lib/language'
 import { getRole } from '../lib/role'
 
 import BottomNav from '../components/BottomNav.tsx'
+import BrandLogo from '../components/BrandLogo'
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>()
@@ -66,17 +67,20 @@ export default function ProductDetail() {
 
   return (
     <div className="min-h-screen max-w-[390px] mx-auto bg-light-surface flex flex-col">
-      <header className="sticky top-0 z-20 bg-light-surface/90 backdrop-blur-md border-b border-light-outline-variant/50 px-page-margin py-gutter-md flex items-center justify-between">
-        <Link to="/marketplace" aria-label={t('Back to Marketplace')} className="w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center hover:bg-light-surface-container-low transition-colors">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
-        </Link>
+      <header className="sticky top-0 z-20 bg-light-surface/90 backdrop-blur-md border-b border-light-outline-variant/50 px-page-margin py-gutter-md flex flex-col gap-gutter-sm">
+        <div className="flex items-center justify-between">
+          <Link to="/marketplace" aria-label={t('Back to Marketplace')} className="w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center hover:bg-light-surface-container-low transition-colors">
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+          </Link>
+          <BrandLogo />
+          <Link to="/cart" aria-label={t('View Cart')} className="w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center relative hover:bg-light-surface-container-low transition-colors">
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_bag</span>
+            {cartCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm inline-flex items-center justify-center tabular-nums shadow-sm">{cartCount}</span>
+            )}
+          </Link>
+        </div>
         <span className="font-title text-title-md text-light-on-surface tracking-tight">{t('Craft Details')}</span>
-        <Link to="/cart" aria-label={t('View Cart')} className="w-11 h-11 rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant/60 shadow-sm inline-flex items-center justify-center relative hover:bg-light-surface-container-low transition-colors">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_bag</span>
-          {cartCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm inline-flex items-center justify-center tabular-nums shadow-sm">{cartCount}</span>
-          )}
-        </Link>
       </header>
 
       <main className="flex-1 px-page-margin pt-gutter-lg pb-24 flex flex-col gap-gutter-lg">

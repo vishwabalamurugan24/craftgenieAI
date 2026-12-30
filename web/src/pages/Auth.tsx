@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useT } from '../lib/i18n'
 import { speakText } from '../lib/language'
+import BrandLogo from '../components/BrandLogo'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const OTP_LENGTH = 6
@@ -114,6 +115,7 @@ export default function Auth() {
         >
           <span className="material-symbols-outlined text-[22px]" aria-hidden="true">arrow_back</span>
         </button>
+        <BrandLogo />
         <button
           type="button"
           onClick={speakHelp}

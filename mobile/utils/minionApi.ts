@@ -72,9 +72,17 @@ export async function transcribeGenieAudio(uri: string, language: string): Promi
   const form = new FormData();
   if (Platform.OS === 'web') {
     const blob = await (await fetch(uri)).blob();
-    form.append('file', blob, 'genie.wav');
+    const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm';
+    form.append('file', blob, `genie.${ext}`);
   } else {
-    form.append('file', { uri, type: 'audio/wav', name: 'genie.wav' } as any);
+    // Phones record m4a (AAC). Keep the file name and type in line with the audio.
+    const ext = uri.toLowerCase().split('?')[0].split('.').pop();
+    const m4a = ext === 'm4a' || ext === 'mp4';
+    form.append('file', {
+      uri,
+      type: m4a ? 'audio/m4a' : 'audio/wav',
+      name: m4a ? 'genie.m4a' : 'genie.wav',
+    } as any);
   }
   form.append('language', language || 'en');
   const res = await fetch(`${BACKEND_URL}/api/vision/transcribe`, { method: 'POST', body: form });

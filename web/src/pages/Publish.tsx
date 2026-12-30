@@ -5,6 +5,7 @@ import { formatRupees } from '../lib/cart'
 import { useT } from '../lib/i18n'
 import { speakText } from '../lib/language'
 import { ApiError, createListing, updateListing } from '../lib/api'
+import BrandLogo from '../components/BrandLogo'
 
 export default function Publish() {
   const navigate = useNavigate()
@@ -22,6 +23,8 @@ export default function Publish() {
   const description = draft.cleanedDescription || ''
   const price = Number(draft.price) || 0
   const chosen = (draft.options || [])[typeof draft.selectedIndex === 'number' ? draft.selectedIndex : 0]
+  const language = draft.language || 'en'
+  const titleLocal = chosen?.title_local || (language === 'en' ? title : '')
 
   const publishNow = async () => {
     setError('')
@@ -56,6 +59,8 @@ export default function Publish() {
       if (listingId) {
         await updateListing(listingId, {
           title,
+          title_local: titleLocal,
+          language,
           description_en: description,
           description_hi: chosen?.hi || '',
           price,
@@ -66,6 +71,8 @@ export default function Publish() {
       } else {
         await createListing({
           title,
+          title_local: titleLocal,
+          language,
           description_en: description,
           description_hi: chosen?.hi || '',
           price,
@@ -137,7 +144,7 @@ export default function Publish() {
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
             </button>
-            <span className="font-label text-label-lg text-light-on-surface">{t('Step 5 of 5 • PUBLISH')}</span>
+            <BrandLogo />
             <button
               type="button"
               onClick={speakHelp}
@@ -147,6 +154,7 @@ export default function Publish() {
               <span className="font-label text-label-sm">{t('Help')}</span>
             </button>
           </div>
+          <span className="font-label text-label-lg text-light-on-surface text-center">{t('Step 5 of 5 • PUBLISH')}</span>
           <div className="grid grid-cols-5 gap-gutter-xs" aria-label={t("Step progress")}>
             <div className="h-1.5 rounded-full bg-light-primary" />
             <div className="h-1.5 rounded-full bg-light-primary" />

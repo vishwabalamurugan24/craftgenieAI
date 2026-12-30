@@ -29,13 +29,19 @@ export default function Language() {
   return (
     <div className="min-h-screen max-w-[390px] mx-auto bg-light-surface flex flex-col justify-between px-page-margin py-gutter-xl gap-gutter-xl">
       <header className="flex flex-col items-center text-center gap-gutter-md pt-gutter-sm">
-        <div className="w-20 h-20 rounded-full bg-light-secondary-container p-0.5 shadow-[0_8px_20px_-4px_rgba(144,77,0,0.28)] overflow-hidden flex items-center justify-center">
-          <img src="/mockup/language/image_1.png" alt="CraftGenie guide character" className="w-full h-full rounded-full object-cover border-2 border-light-surface-container-lowest" />
-        </div>
+        {/* Same CraftGenie logo as the phone app and the other web screens. */}
+        <img
+          src="/logo-mark.png"
+          alt="CraftGenie logo"
+          className="w-16 h-16 object-contain"
+        />
         <div className="flex flex-col gap-gutter-xs">
           <h1 className="font-display text-display-lg-mobile text-light-on-surface text-balance">
-            {t('Choose Your Language')}
+            CraftGenie
           </h1>
+          <p className="font-title text-title-md text-light-on-surface">
+            {t('Choose Your Language')}
+          </p>
           <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
             {t('Tap any language to hear CraftGenie speak in your voice.')}
           </p>

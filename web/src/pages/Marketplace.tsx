@@ -76,7 +76,7 @@ export default function Marketplace() {
     <div className="min-h-screen max-w-[390px] mx-auto bg-light-surface flex flex-col">
       <header className="sticky top-0 z-20 bg-light-surface/90 backdrop-blur-md border-b border-light-outline-variant/50 px-page-margin py-gutter-md flex items-center justify-between">
         <div className="flex items-center gap-gutter-sm">
-          <img src="/logo-mark.png" alt="CraftGenie logo" className="w-10 h-10 rounded-md object-contain bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm p-0.5 shrink-0" />
+          <img src="/logo-mark.png" alt="CraftGenie logo" className="w-10 h-10 rounded-lg object-contain bg-light-surface-container-lowest border border-light-outline-variant/60 shadow-sm p-0.5 shrink-0" />
           <span className="font-title text-title-lg text-light-on-surface tracking-tight">CraftGenie</span>
         </div>
         <div className="flex items-center gap-gutter-sm">

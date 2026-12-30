@@ -4,6 +4,8 @@ import { formatRupees } from '../lib/cart'
 import { getDraft, setDraft, type DescriptionOption } from '../lib/draft'
 import { useT } from '../lib/i18n'
 import { speakText } from '../lib/language'
+import { buildTitle, looksLikeFragment } from '../lib/title'
+import BrandLogo from '../components/BrandLogo'
 
 export default function Review() {
   const navigate = useNavigate()
@@ -27,7 +29,10 @@ export default function Review() {
 
   const chosen = options[selectedIndex]
   const shownDescription = text.trim() || chosen?.en || ''
-  const title = (initial.title || shownDescription.split(/\s+/).slice(0, 6).join(' ')).trim()
+  const savedTitle = (initial.title || '').trim()
+  const title = (
+    savedTitle && !looksLikeFragment(savedTitle) ? savedTitle : chosen?.title || buildTitle(shownDescription)
+  ).trim()
 
   const selectOption = (index: number) => {
     setSelectedIndex(index)
@@ -62,7 +67,12 @@ export default function Review() {
       setError(t('No price found. Go back and set a price.'))
       return
     }
-    setDraft({ title, cleanedDescription: description, selectedIndex })
+    setDraft({
+      title,
+      title_local: chosen.title_local || '',
+      cleanedDescription: description,
+      selectedIndex,
+    })
     navigate('/publish')
   }
 
@@ -79,7 +89,7 @@ export default function Review() {
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
             </button>
-            <span className="font-label text-label-lg text-light-on-surface">{t('Step 4 of 5 • REVIEW')}</span>
+            <BrandLogo />
             <button
               type="button"
               onClick={speakHelp}
@@ -89,6 +99,7 @@ export default function Review() {
               <span className="font-label text-label-sm">{t('Help')}</span>
             </button>
           </div>
+          <span className="font-label text-label-lg text-light-on-surface text-center">{t('Step 4 of 5 • REVIEW')}</span>
           <div className="grid grid-cols-5 gap-gutter-xs" aria-label={t("Step progress")}>
             <div className="h-1.5 rounded-full bg-light-primary" />
             <div className="h-1.5 rounded-full bg-light-primary" />

@@ -4,6 +4,7 @@ import { suggestPrice } from '../lib/api'
 import { setDraft } from '../lib/draft'
 import { useT } from '../lib/i18n'
 import { speakText } from '../lib/language'
+import BrandLogo from '../components/BrandLogo'
 
 type Suggestion = { min: number; max: number; floor: number }
 
@@ -103,7 +104,7 @@ export default function Price() {
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
             </button>
-            <span className="font-label text-label-lg text-light-on-surface">{t('Step 3 of 5 • PRICE')}</span>
+            <BrandLogo />
             <button
               type="button"
               onClick={speakHelp}
@@ -113,6 +114,7 @@ export default function Price() {
               <span className="font-label text-label-sm">{t('Help')}</span>
             </button>
           </div>
+          <span className="font-label text-label-lg text-light-on-surface text-center">{t('Step 3 of 5 • PRICE')}</span>
           <div className="grid grid-cols-5 gap-gutter-xs" aria-label={t("Step progress")}>
             <div className="h-1.5 rounded-full bg-light-primary" />
             <div className="h-1.5 rounded-full bg-light-primary" />

@@ -154,12 +154,22 @@ export default function MinionGuide({ routeName, onNavigate }: Props) {
   const [transcribing, setTranscribing] = useState(false);
   const [tourIndex, setTourIndex] = useState<number | null>(null);
 
+  // Record in a format every phone supports. Whisper accepts m4a (AAC) on the phone.
   const recorder = useAudioRecorder({
-    extension: '.wav',
+    extension: '.m4a',
     sampleRate: 16000,
     numberOfChannels: 1,
     bitRate: 128000,
-  } as any);
+    android: { outputFormat: 'mpeg4', audioEncoder: 'aac' },
+    ios: {
+      outputFormat: 'aac ',
+      audioQuality: 96,
+      linearPCMBitDepth: 16,
+      linearPCMIsBigEndian: false,
+      linearPCMIsFloat: false,
+    },
+    web: { mimeType: 'audio/webm', bitsPerSecond: 128000 },
+  });
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

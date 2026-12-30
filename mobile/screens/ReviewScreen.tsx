@@ -20,6 +20,8 @@ import { buildLocalTitle } from '../utils/listingText';
 
 type Option = {
   style: string;
+  title?: string;
+  title_local?: string;
   text?: string;
   en: string;
   hi: string;
@@ -94,11 +96,13 @@ export default function ReviewScreen({ navigation, route }: any) {
         const audioBlob = await audioResponse.blob();
         formData.append('file', audioFileFromBlob(audioBlob));
       } else {
-        // SpeakScreen records WAV audio on the phone.
+        // SpeakScreen records m4a (AAC) audio on the phone.
+        const ext = String(audioUri).toLowerCase().split('?')[0].split('.').pop();
+        const m4a = ext === 'm4a' || ext === 'mp4';
         formData.append('file', {
           uri: audioUri,
-          type: 'audio/wav',
-          name: 'recording.wav',
+          type: m4a ? 'audio/m4a' : 'audio/wav',
+          name: m4a ? 'recording.m4a' : 'recording.wav',
         } as any);
       }
       formData.append('language', language || 'auto');
@@ -142,9 +146,12 @@ export default function ReviewScreen({ navigation, route }: any) {
   };
 
   const selected = options[selectedIndex];
-  const title = selected ? buildLocalTitle(selected.en) : '';
+  const title = selected ? selected.title || buildLocalTitle(selected.en) : '';
   const localDescription = selected ? selected.text || selected.en : '';
-  const localTitle = buildLocalTitle(localDescription);
+  const localTitle =
+    selected?.title_local ||
+    (language === 'en' && selected?.title ? selected.title : '') ||
+    buildLocalTitle(localDescription);
 
   const saveListing = async (status: 'draft' | 'active') => {
     if (isPreview) return;

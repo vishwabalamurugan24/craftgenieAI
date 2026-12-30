@@ -39,6 +39,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export type Listing = {
   id: string
   title: string
+  title_local?: string
+  language?: string
   description_en?: string
   description_hi?: string
   price: number
@@ -69,6 +71,8 @@ export function deleteListing(id: string): Promise<void> {
 
 export function updateListing(id: string, payload: {
   title?: string
+  title_local?: string
+  language?: string
   description_en?: string
   description_hi?: string
   price?: number
@@ -110,6 +114,8 @@ export function toDescription(file: Blob, filename = 'recording.webm', language 
   return request<{
     transcript: string
     detected_language: string
+    title: string
+    title_local: string
     description_en: string
     description_hi: string
     tags: string[]
@@ -163,6 +169,8 @@ export function transcribeGuideVoice(blob: Blob, language: string, filename = 'r
 
 export function createListing(payload: {
   title: string
+  title_local?: string
+  language?: string
   description_en: string
   description_hi?: string
   price: number

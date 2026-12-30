@@ -23,14 +23,22 @@ export default function SpeakScreen({ navigation, route }: any) {
   const { photoUri } = route.params || {};
   const language = lang;
   
-  // FORCED WAV FORMAT FOR GROQ
-    // FORCED WAV FORMAT FOR GROQ (Cast to any to bypass strict TypeScript warnings)
+  // Record m4a (AAC) on the phone and webm on web. Whisper accepts both.
   const audioRecorder = useAudioRecorder({
-    extension: '.wav',
+    extension: '.m4a',
     sampleRate: 16000,
     numberOfChannels: 1,
     bitRate: 128000,
-  } as any);
+    android: { outputFormat: 'mpeg4', audioEncoder: 'aac' },
+    ios: {
+      outputFormat: 'aac ',
+      audioQuality: 96,
+      linearPCMBitDepth: 16,
+      linearPCMIsBigEndian: false,
+      linearPCMIsFloat: false,
+    },
+    web: { mimeType: 'audio/webm', bitsPerSecond: 128000 },
+  });
 
   const startRecording = async () => {
     try {
