@@ -122,7 +122,7 @@ export default function Welcome() {
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
         </button>
         <button
-          onClick={() => navigate(roleHome(role))}
+          onClick={() => navigate(`/auth?next=${roleHome(role)}`)}
           className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[52px] rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant/60 font-label text-label-lg"
         >
           {t('Login')}
