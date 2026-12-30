@@ -55,6 +55,7 @@ export default function SnapScreen({ navigation, route }: any) {
   const [photo, setPhoto] = useState<string | null>(null);
   const [cleanedUri, setCleanedUri] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [cleanError, setCleanError] = useState<string | null>(null);
   const [aiAdvice, setAiAdvice] = useState<string>('');
   const [isAiListening, setIsAiListening] = useState(true);
   const [aiTipsOn, setAiTipsOn] = useState(true);
@@ -131,27 +132,52 @@ export default function SnapScreen({ navigation, route }: any) {
     }
   };
 
-  const processPhoto = async (base64Data?: string) => {
+  const fetchClean = async (data: string, signal?: AbortSignal) => {
+    const response = await fetch(`${BACKEND_URL}/api/images/clean`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_base64: data }),
+      signal,
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result?.detail || t.errCleanImage);
+    if (!result?.cleaned_image) throw new Error(t.errCleanImage);
+    return `data:image/png;base64,${result.cleaned_image}`;
+  };
+
+  const processPhoto = async (base64Data?: string, isRetry = false) => {
     const data = base64Data || photoBase64Ref.current;
     if (!data) {
       Alert.alert(t.alertError, t.errNoPhoto);
       return;
     }
+    setCleanError(null);
     try {
       setIsProcessing(true);
-      const response = await fetch(`${BACKEND_URL}/api/images/clean`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image_base64: data }),
-      });
-      const result = await response.json();
-      if (response.ok) {
-        setCleanedUri(`data:image/png;base64,${result.cleaned_image}`);
-      } else {
-        Alert.alert(t.alertError, result.detail || t.errCleanImage);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 45000);
+      let uri: string;
+      try {
+        uri = await fetchClean(data, controller.signal);
+      } catch (err: any) {
+        const isTimeout =
+          err?.name === 'AbortError' || /timeout|aborted/i.test(String(err?.message || ''));
+        if (isTimeout && !isRetry) {
+          // Retry once on timeout.
+          clearTimeout(timer);
+          setIsProcessing(false);
+          return processPhoto(base64Data, true);
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
       }
+      setCleanedUri(uri);
+      setCleanError(null);
     } catch (error: any) {
-      Alert.alert(t.netErrTitle, t.netErrBackend);
+      setCleanedUri(null);
+      setCleanError(error?.message || t.netErrBackend);
+      Alert.alert(t.netErrTitle, error?.message || t.netErrBackend);
     } finally {
       setIsProcessing(false);
     }
@@ -199,6 +225,7 @@ export default function SnapScreen({ navigation, route }: any) {
     photoBase64Ref.current = null;
     setPhoto(null);
     setCleanedUri(null);
+    setCleanError(null);
     setIsProcessing(false);
     setIsAiListening(true);
     setAiAdvice('');
@@ -320,6 +347,20 @@ export default function SnapScreen({ navigation, route }: any) {
               {isProcessing ? (
                 <View style={styles.processingBox}>
                   <ActivityIndicator size="large" color={COLORS.primary} />
+                  <Text style={styles.originalSub}>{t.cleaning}</Text>
+                </View>
+              ) : cleanError ? (
+                <View style={styles.processingBox}>
+                  <MaterialIcons name="error-outline" size={40} color="#BA1A1A" />
+                  <Text style={styles.originalSub}>{cleanError}</Text>
+                  <TouchableOpacity
+                    style={styles.retakeButton}
+                    onPress={() => processPhoto()}
+                    activeOpacity={0.85}
+                  >
+                    <MaterialIcons name="refresh" size={24} color={COLORS.primary} />
+                    <Text style={styles.retakeButtonText}>{t.retake}</Text>
+                  </TouchableOpacity>
                 </View>
               ) : (
                 <Image
