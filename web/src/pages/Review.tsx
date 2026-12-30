@@ -5,13 +5,11 @@ import { getDraft, setDraft, type DescriptionOption } from '../lib/draft'
 import { useT } from '../lib/i18n'
 import { speakText } from '../lib/language'
 
-function speakHelp() {
-  speakText('Check your photo and price. Pick the description you like best. Tap Edit text to change the words, or Edit by Voice to record again. Then tap Next to publish your listing.')
-}
-
 export default function Review() {
   const navigate = useNavigate()
   const t = useT()
+  const speakHelp = () =>
+    speakText(t('Check your photo and price. Pick the description you like best. Tap Edit text to change the words, or Edit by Voice to record again. Then tap Next to publish your listing.'))
   const initial = getDraft()
   const photo = initial.photo || ''
   const options: DescriptionOption[] = initial.options || []
@@ -163,7 +161,7 @@ export default function Review() {
                   >
                     <div className="flex items-center justify-between">
                       <span className={`font-label text-label-md capitalize ${selected ? 'text-light-primary' : 'text-light-on-surface-variant'}`}>
-                        Option {index + 1} • {label}
+                        {t('Option {n}').replace('{n}', String(index + 1))} • {label}
                       </span>
                       <span
                         className={`material-symbols-outlined text-[20px] ${selected ? 'text-light-primary' : 'text-light-on-surface-variant'}`}
@@ -188,7 +186,7 @@ export default function Review() {
                             className="min-h-[40px] px-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-gutter-xs"
                           >
                             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
-                            Save
+                            {t('Save')}
                           </button>
                           <button
                             type="button"
@@ -198,7 +196,7 @@ export default function Review() {
                             }}
                             className="min-h-[40px] px-gutter-md rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-md"
                           >
-                            Cancel
+                            {t('Cancel')}
                           </button>
                         </div>
                       </div>
@@ -209,7 +207,7 @@ export default function Review() {
                         </p>
                         {selected && d.hi && (
                           <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-                            हिन्दी: {d.hi}
+                            {t('Hindi')}: {d.hi}
                           </p>
                         )}
                         {selected && (
@@ -222,7 +220,7 @@ export default function Review() {
                             className="self-start inline-flex items-center gap-gutter-xs font-label text-label-md text-light-primary underline underline-offset-2"
                           >
                             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
-                            Edit text
+                            {t('Edit text')}
                           </button>
                         )}
                       </>

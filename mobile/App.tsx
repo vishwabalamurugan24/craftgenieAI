@@ -36,6 +36,8 @@ import MyProductsScreen from './screens/MyProductsScreen';
 import ScreenPreviewScreen from './screens/ScreenPreviewScreen';
 import MinionGuide from './components/MinionGuide';
 import { loadRole } from './utils/roleStore';
+import { loadLanguage } from './utils/languageStore';
+import { loadProfileName } from './utils/profileStore';
 
 const Stack = createNativeStackNavigator();
 const navigationRef = createNavigationContainerRef<any>();
@@ -55,6 +57,8 @@ export default function App() {
 
   useEffect(() => {
     void loadRole();
+    void loadLanguage();
+    void loadProfileName();
   }, []);
 
   const syncRoute = useCallback(() => {

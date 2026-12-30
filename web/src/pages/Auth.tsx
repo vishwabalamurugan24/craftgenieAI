@@ -7,13 +7,11 @@ import { speakText } from '../lib/language'
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const OTP_LENGTH = 6
 
-function speakHelp() {
-  speakText('Enter your ten digit mobile number. We will send you an OTP by SMS. Type the OTP and tap verify to sign in.')
-}
-
 export default function Auth() {
   const navigate = useNavigate()
   const t = useT()
+  const speakHelp = () =>
+    speakText(t('Enter your ten digit mobile number. We will send you an OTP by SMS. Type the OTP and tap verify to sign in.'))
   const [params] = useSearchParams()
   const next = params.get('next') || '/home'
   const { sendOtp, verifyOtp } = useAuth()

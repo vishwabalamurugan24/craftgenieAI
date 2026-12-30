@@ -22,7 +22,7 @@ export default function BottomNav({ active }: { active: string }) {
   const gridCols = role === 'buyer' ? 'grid-cols-4' : 'grid-cols-3'
   return (
     <nav
-      aria-label="Primary navigation"
+      aria-label={t('Primary navigation')}
       className={`fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-30 bg-light-surface-container-lowest/95 backdrop-blur-md border-t border-light-outline-variant/50 shadow-[0_-6px_20px_rgba(0,0,0,0.05)] px-gutter-sm py-gutter-xs grid ${gridCols}`}
     >
       {items.map((it) => {

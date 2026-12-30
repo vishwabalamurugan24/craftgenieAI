@@ -6,13 +6,11 @@ import { useT } from '../lib/i18n'
 import { speakText } from '../lib/language'
 import { ApiError, createListing, updateListing } from '../lib/api'
 
-function speakHelp() {
-  speakText('Your craft is listed. Tap Copy to copy the photo text for eSARAS and Indiahandmade. Tap Share to send it on WhatsApp. Then tap Publish Listing Now to see your listings.')
-}
-
 export default function Publish() {
   const navigate = useNavigate()
   const t = useT()
+  const speakHelp = () =>
+    speakText(t('Your craft is listed. Tap Copy to copy the photo text for eSARAS and Indiahandmade. Tap Share to send it on WhatsApp. Then tap Publish Listing Now to see your listings.'))
   const draft = getDraft()
   const [copied, setCopied] = useState(false)
   const [notice, setNotice] = useState('')

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   View,
   Text,
@@ -11,12 +11,17 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import type { ScrollViewInstance } from 'react-native';
+import { AudioModule, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 
-import { getAppLanguage } from '../utils/languageStore';
+import { getAppLanguage, subscribeAppLanguage } from '../utils/languageStore';
+import { splitWakeWord } from '../utils/wakeWord';
 import { useRole } from '../utils/roleStore';
 import { getMinionUi, getTip, getTour } from '../utils/minionI18n';
 import { speakMinion, stopMinionSpeech } from '../utils/minionSpeech';
-import { askMinion, type GuideProduct } from '../utils/minionApi';
+import { askMinion, transcribeGenieAudio, type GuideProduct } from '../utils/minionApi';
+import { useProfileName, loadProfileName } from '../utils/profileStore';
+import { buildWakeReply } from '../utils/genieGreeting';
+import { detectGenieAction } from '../utils/genieCommands';
 import { useMinionStore } from '../utils/minionStore';
 import { toGuideProduct } from '../utils/listingText';
 
@@ -137,6 +142,7 @@ type Props = {
 
 export default function MinionGuide({ routeName, onNavigate }: Props) {
   const role = useRole();
+  const profileName = useProfileName();
   const minionStore = useMinionStore();
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -144,21 +150,37 @@ export default function MinionGuide({ routeName, onNavigate }: Props) {
   const [busy, setBusy] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
   const [speaking, setSpeaking] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [tourIndex, setTourIndex] = useState<number | null>(null);
+
+  const recorder = useAudioRecorder({
+    extension: '.wav',
+    sampleRate: 16000,
+    numberOfChannels: 1,
+    bitRate: 128000,
+  } as any);
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTipKey = useRef('');
   const tourActiveRef = useRef(false);
 
-  const lang = getAppLanguage() || 'en';
+  const lang = useSyncExternalStore(subscribeAppLanguage, getAppLanguage) || 'en';
   const ui = getMinionUi(lang);
   const tip = getTip(lang, routeName || '');
   const tourSteps = getTour(lang);
   const page = PAGE_BY_ROUTE[routeName || ''] || routeName || 'general';
   // The shop and product pages are buyer screens, even when a seller opens them.
   const isBuyerSurface = routeName === 'Marketplace' || routeName === 'ProductDetail';
-  const mode: 'seller' | 'buyer' = isBuyerSurface ? 'buyer' : 'seller';
+  // A buyer also keeps buyer mode in the cart, checkout, orders and profile.
+  const isBuyerRoleScreen =
+    role === 'buyer' &&
+    (routeName === 'ShoppingCart' || routeName === 'Checkout' || routeName === 'OrdersTracking' || routeName === 'Profile');
+  const mode: 'seller' | 'buyer' = isBuyerSurface || isBuyerRoleScreen ? 'buyer' : 'seller';
+  // Hide Genie only on the first-run and login screens.
+  const HIDE_ROUTES = ['Language', 'Welcome', 'Auth', 'BuyerAuth', 'ProfileSetup', 'ScreenPreview'];
+  const hideGuide = HIDE_ROUTES.includes(routeName || '');
   const buyerProduct =
     mode === 'buyer' && routeName === 'ProductDetail'
       ? toGuideProduct(minionStore.product, lang)
@@ -191,6 +213,11 @@ export default function MinionGuide({ routeName, onNavigate }: Props) {
     };
   }, []);
 
+  // Load the profile name so Genie can greet the user by name.
+  useEffect(() => {
+    void loadProfileName();
+  }, []);
+
   // Show and speak the tip for the current screen (sellers only).
   useEffect(() => {
     if (mode !== 'seller' || role !== 'seller') return;
@@ -204,11 +231,30 @@ export default function MinionGuide({ routeName, onNavigate }: Props) {
   }, [mode, role, tip, lang, routeName, say]);
 
 
-  const send = async () => {
-    const q = input.trim();
-    if (!q || busy) return;
+  const send = async (override?: string) => {
+    const raw = (override ?? input).trim();
+    if (!raw || busy || transcribing) return;
     setInput('');
-    setMsgs((m) => [...m, { role: 'user', text: q }]);
+    const { called, question } = splitWakeWord(raw);
+    if (called && !question) {
+      // The user only called Genie, like "Hi Genie".
+      const reply = buildWakeReply(lang, profileName, mode);
+      setMsgs((m) => [...m, { role: 'user', text: raw }, { role: 'minion', text: reply }]);
+      say(reply);
+      return;
+    }
+    const q = question || raw;
+    setMsgs((m) => [...m, { role: 'user', text: raw }]);
+    // Simple commands like "new product" open the right screen.
+    const action = detectGenieAction(q, mode);
+    if (action) {
+      const text =
+        action === 'Snap' ? ui.actionSnap : action === 'Marketplace' ? ui.actionMarket : ui.actionOrders;
+      setMsgs((m) => [...m, { role: 'minion', text }]);
+      say(text);
+      onNavigate?.(action);
+      return;
+    }
     setBusy(true);
     try {
       const reply = await askMinion({
@@ -216,6 +262,7 @@ export default function MinionGuide({ routeName, onNavigate }: Props) {
         page,
         language: lang,
         role: mode,
+        user_name: profileName || undefined,
         product: buyerProduct,
         catalog: buyerCatalog.length ? buyerCatalog : undefined,
       });
@@ -226,6 +273,51 @@ export default function MinionGuide({ routeName, onNavigate }: Props) {
       say(ui.error);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const startListening = async () => {
+    if (busy || transcribing) return;
+    try {
+      const status = await AudioModule.requestRecordingPermissionsAsync();
+      if (!status.granted) {
+        setMsgs((m) => [...m, { role: 'minion', text: ui.voiceError }]);
+        say(ui.voiceError);
+        return;
+      }
+      stopMinionSpeech();
+      setSpeaking(false);
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      setListening(true);
+    } catch {
+      setListening(false);
+      setMsgs((m) => [...m, { role: 'minion', text: ui.voiceError }]);
+      say(ui.voiceError);
+    }
+  };
+
+  const stopListening = async () => {
+    setListening(false);
+    try {
+      await recorder.stop();
+      const uri = recorder.uri;
+      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      if (!uri) return;
+      setTranscribing(true);
+      const text = await transcribeGenieAudio(uri, lang);
+      setTranscribing(false);
+      if (text) {
+        await send(text);
+      } else {
+        setMsgs((m) => [...m, { role: 'minion', text: ui.voiceError }]);
+        say(ui.voiceError);
+      }
+    } catch {
+      setTranscribing(false);
+      setMsgs((m) => [...m, { role: 'minion', text: ui.voiceError }]);
+      say(ui.voiceError);
     }
   };
 
@@ -279,14 +371,14 @@ export default function MinionGuide({ routeName, onNavigate }: Props) {
 
   const toggleOpen = () => {
     const next = !open;
-    if (next && mode === 'buyer' && isBuyerSurface && msgs.length === 0) {
+    if (next && mode === 'buyer' && msgs.length === 0) {
       setMsgs([{ role: 'minion', text: ui.buyerOpening }]);
     }
     setOpen(next);
   };
 
-  // Show for sellers on seller screens, and for everyone on buyer shop screens.
-  if (!isBuyerSurface && role !== 'seller') return null;
+  // Show Genie on every app screen for both roles.
+  if (hideGuide) return null;
 
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
@@ -359,7 +451,11 @@ export default function MinionGuide({ routeName, onNavigate }: Props) {
                   </Text>
                 </View>
               ))}
-              {busy && <Text style={styles.thinking}>{ui.thinking}</Text>}
+              {listening ? (
+                <Text style={styles.thinking}>{ui.listening}</Text>
+              ) : busy || transcribing ? (
+                <Text style={styles.thinking}>{ui.thinking}</Text>
+              ) : null}
             </ScrollView>
 
             {/* Start tour */}
@@ -371,20 +467,32 @@ export default function MinionGuide({ routeName, onNavigate }: Props) {
 
             {/* Input row */}
             <View style={styles.inputRow}>
+              <TouchableOpacity
+                onPress={() => (listening ? void stopListening() : void startListening())}
+                disabled={busy || transcribing}
+                style={[styles.micBtn, listening && styles.micBtnActive, (busy || transcribing) && styles.sendBtnDisabled]}
+                accessibilityLabel={listening ? ui.micStop : ui.micStart}
+              >
+                <MaterialIcons
+                  name={listening ? 'stop' : 'mic'}
+                  size={20}
+                  color={listening ? COLORS.onPrimary : COLORS.primary}
+                />
+              </TouchableOpacity>
               <TextInput
                 style={styles.input}
                 value={input}
                 onChangeText={setInput}
                 placeholder={mode === 'buyer' ? ui.buyerPlaceholder : ui.placeholder}
                 placeholderTextColor={COLORS.onSurfaceVariant}
-                onSubmitEditing={send}
+                onSubmitEditing={() => void send()}
                 returnKeyType="send"
-                editable={!busy}
+                editable={!busy && !transcribing}
               />
               <TouchableOpacity
-                onPress={send}
-                disabled={busy}
-                style={[styles.sendBtn, busy && styles.sendBtnDisabled]}
+                onPress={() => void send()}
+                disabled={busy || transcribing}
+                style={[styles.sendBtn, (busy || transcribing) && styles.sendBtnDisabled]}
                 accessibilityLabel={ui.send}
               >
                 <Text style={styles.sendText}>{ui.send}</Text>
@@ -567,6 +675,20 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 11,
+  },
+  micBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.surfaceContainerLowest,
+  },
+  micBtnActive: {
+    backgroundColor: '#BA1A1A',
+    borderColor: '#BA1A1A',
   },
   sendBtnDisabled: {
     opacity: 0.5,

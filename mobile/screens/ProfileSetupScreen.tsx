@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, SafeAreaView, ActivityIndicator } from 'react-native';
 import { supabase } from '../utils/supabase';
 import { useStrings } from '../utils/i18n';
+import { setProfileName } from '../utils/profileStore';
 
 export default function ProfileSetupScreen({ navigation, route }: any) {
   const phone = route.params?.phone || '';
@@ -51,6 +52,7 @@ export default function ProfileSetupScreen({ navigation, route }: any) {
         return;
       }
 
+      setProfileName(name);
       navigation.replace('Home');
     } catch (e: any) {
       setError(t.errNetwork);

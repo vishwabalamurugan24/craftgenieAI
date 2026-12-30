@@ -143,12 +143,22 @@ export function askGuide(
   language = 'en',
   role = 'seller',
   product?: GuideProduct,
+  userName?: string,
 ) {
   return request<{ answer: string }>('/api/guide/ask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question, page, language, role, product }),
+    body: JSON.stringify({ question, page, language, role, product, user_name: userName || undefined }),
   })
+}
+
+export function transcribeGuideVoice(blob: Blob, language: string, filename = 'recording.webm') {
+  const form = new FormData()
+  form.append('file', blob, filename)
+  form.append('language', language)
+  return request<{ text: string; language?: string }>('/api/vision/transcribe', { method: 'POST', body: form }).then(
+    (r) => (r?.text || '').trim(),
+  )
 }
 
 export function createListing(payload: {

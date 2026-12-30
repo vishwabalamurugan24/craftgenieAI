@@ -106,11 +106,11 @@ export default function Cart() {
                   <span className="font-body text-body-md text-light-on-surface tabular-nums">{formatRupees(subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="font-body text-body-md text-light-on-surface-variant">India Post Artisan Shipping</span>
-                  <span className="font-body text-body-md text-success tabular-nums">Free</span>
+                  <span className="font-body text-body-md text-light-on-surface-variant">{t('India Post Artisan Shipping')}</span>
+                  <span className="font-body text-body-md text-success tabular-nums">{t('Free')}</span>
                 </div>
                 <div className="border-t border-light-outline-variant/40 pt-gutter-sm flex justify-between items-center">
-                  <span className="font-title text-title-md text-light-on-surface">Total Payable</span>
+                  <span className="font-title text-title-md text-light-on-surface">{t('Total Payable')}</span>
                   <span className="font-headline text-headline-md text-light-primary tabular-nums">{formatRupees(subtotal)}</span>
                 </div>
               </section>

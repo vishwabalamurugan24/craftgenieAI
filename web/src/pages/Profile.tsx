@@ -73,7 +73,7 @@ export default function Profile() {
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
               </div>
               <div>
-                <p className="font-title text-title-md text-light-on-surface">Orders</p>
+                <p className="font-title text-title-md text-light-on-surface">{t('Orders')}</p>
                 <p className="font-body text-body-md text-light-on-surface-variant">{t('Track shipments')}</p>
               </div>
             </div>
@@ -112,7 +112,7 @@ export default function Profile() {
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">badge</span>
               </div>
               <div>
-                <p className="font-title text-title-md text-light-on-surface">Indiahandmade / eSARAS ID</p>
+                <p className="font-title text-title-md text-light-on-surface">{t('Indiahandmade / eSARAS ID')}</p>
                 <p className="font-mono text-mono-md text-light-on-surface-variant tabular-nums">IHM-GJ-88412</p>
               </div>
             </div>

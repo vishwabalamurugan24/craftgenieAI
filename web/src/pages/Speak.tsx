@@ -18,13 +18,11 @@ function fmt(sec: number) {
   return `${m}:${s}`
 }
 
-function speakHelp() {
-  speakText('Tap the big microphone button and speak about your craft. Say what it is made of, its size, and how you made it. When you stop, we write down what you said. Then tap Next to set a fair price.')
-}
-
 export default function Speak() {
   const navigate = useNavigate()
   const t = useT()
+  const speakHelp = () =>
+    speakText(t('Tap the big microphone button and speak about your craft. Say what it is made of, its size, and how you made it. When you stop, we write down what you said. Then tap Next to set a fair price.'))
   const [recording, setRecording] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const [audioUrl, setAudioUrl] = useState('')
@@ -277,7 +275,7 @@ export default function Speak() {
             )}
             {options.length > 0 && (
               <p className="font-mono text-mono-md text-success">
-                {options.length} description option{options.length === 1 ? '' : 's'} ready.
+                {t('{n} description options ready.').replace('{n}', String(options.length))}
               </p>
             )}
           </section>

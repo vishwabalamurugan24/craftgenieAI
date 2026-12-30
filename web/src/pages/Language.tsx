@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { setLang } from '../lib/language'
-import { useLang } from '../lib/i18n'
+import { setLang, speakText } from '../lib/language'
+import { useLang, useT } from '../lib/i18n'
 
 type Lang = {
   code: string
@@ -24,6 +24,7 @@ export default function Language() {
   const [selected, setSelected] = useState<Lang>(LANGS[0])
   const navigate = useNavigate()
   const { setLang: setLangCtx } = useLang()
+  const t = useT()
 
   return (
     <div className="min-h-screen max-w-[390px] mx-auto bg-light-surface flex flex-col justify-between px-page-margin py-gutter-xl gap-gutter-xl">
@@ -33,10 +34,10 @@ export default function Language() {
         </div>
         <div className="flex flex-col gap-gutter-xs">
           <h1 className="font-display text-display-lg-mobile text-light-on-surface text-balance">
-            Choose Your Language
+            {t('Choose Your Language')}
           </h1>
           <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-            Tap any language to hear CraftGenie speak in your voice.
+            {t('Tap any language to hear CraftGenie speak in your voice.')}
           </p>
         </div>
       </header>
@@ -48,7 +49,12 @@ export default function Language() {
             <button
               type="button"
               key={l.code}
-              onClick={() => setSelected(l)}
+              onClick={() => {
+                setSelected(l)
+                setLang(l.code as any)
+                setLangCtx(l.code as any)
+                speakText(l.greeting)
+              }}
               className={`rounded-lg p-gutter-lg flex flex-col gap-gutter-xs text-left transition-colors ${isSel ? 'bg-light-primary/5 border-2 border-light-primary shadow-[0_6px_18px_-4px_rgba(0,84,84,0.16)]' : 'bg-light-surface-container-lowest border border-light-outline-variant/50 shadow-[0_4px_14px_-4px_rgba(0,0,0,0.05)] hover:bg-light-surface-container-low'}`}
             >
               <span className="flex items-center justify-between w-full">
@@ -75,7 +81,7 @@ export default function Language() {
           }}
           className="w-full min-h-[52px] px-gutter-xl py-gutter-md rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_8px_20px_-4px_rgba(0,84,84,0.35)] inline-flex items-center justify-center gap-gutter-sm hover:bg-light-primary-container"
         >
-          <span className="font-label text-label-lg">Continue in {selected.native}</span>
+          <span className="font-label text-label-lg">{t('Continue in {lang}').replace('{lang}', selected.native)}</span>
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
         </button>
       </footer>

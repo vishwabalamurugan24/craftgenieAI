@@ -45,7 +45,7 @@ export default function Welcome() {
           </p>
         </div>
 
-        <section className="flex flex-col gap-gutter-md" aria-label="How CraftGenie works">
+        <section className="flex flex-col gap-gutter-md" aria-label={t('How CraftGenie works')}>
           <article className="bg-light-surface-container-lowest border border-light-outline-variant/50 rounded-lg p-gutter-lg shadow-[0_4px_16px_-4px_rgba(0,0,0,0.05)] flex items-center gap-gutter-md">
             <span className="w-12 h-12 rounded-lg bg-light-primary/10 text-light-primary inline-flex items-center justify-center shrink-0">
               <span className="material-symbols-outlined text-[24px]" aria-hidden="true">photo_camera</span>
@@ -77,7 +77,7 @@ export default function Welcome() {
           </article>
         </section>
 
-        <div className="flex flex-col gap-gutter-sm" aria-label="Choose your role">
+        <div className="flex flex-col gap-gutter-sm" aria-label={t('Choose your role')}>
           <p className="font-label text-label-md text-light-on-surface-variant text-center">{t('Choose how you would like to continue.')}</p>
           <button
             onClick={() => choose('seller')}

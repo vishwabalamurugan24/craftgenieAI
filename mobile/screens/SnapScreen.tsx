@@ -12,13 +12,13 @@ import {
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { MaterialIcons } from '@expo/vector-icons';
-import * as Speech from 'expo-speech';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { useStrings } from '../utils/i18n';
 import { getAppLanguage } from '../utils/languageStore';
 import { BACKEND_URL } from '../utils/config';
+import { speakMinion, stopMinionSpeech } from '../utils/minionSpeech';
 
 const VIEWFINDER_IMAGE =
   'https://lh3.googleusercontent.com/aida/ALJJyrC-taBSMhLviebtU0kKP_r_9Ia7gezOBANOEwfL3nT-LQQXBvcfLzuHxzaqsyUF9S3WO5jVKqdkMB-dwLhLgE8RAp2TCL6tuYX73tOd5GxHMdDyaEr3zzKWMbHITJCKJt_FkW6y3yl0pYOXMEetLLC2InyP-JKCcLT3dJ9WKXShUaWHQbM3I-q7okBsPitnU1CzBokdeLLtKs6U6N30uYaFwCSFNjFXYMRzmll3EDM8IPcPtVfxJ4QOeg';
@@ -72,7 +72,7 @@ export default function SnapScreen({ navigation, route }: any) {
     setAiTipsOn(next);
     AsyncStorage.setItem('craftgenie:aiTips', next ? 'on' : 'off');
     if (!next) {
-      Speech.stop();
+      stopMinionSpeech();
       setAiAdvice('');
     }
   };
@@ -96,8 +96,8 @@ export default function SnapScreen({ navigation, route }: any) {
             const data = await res.json();
             if (data.advice && data.advice !== aiAdvice) {
               setAiAdvice(data.advice);
-              const langMap: any = { ta: 'ta-IN', hi: 'hi-IN', te: 'te-IN', ml: 'ml-IN', bn: 'bn-IN', mr: 'mr-IN', en: 'en-US' };
-              Speech.speak(data.advice, { language: langMap[language] || 'en-US', rate: 0.9 });
+              // Speak through the same voice path as the Minion, in the selected language.
+              void speakMinion(data.advice, language);
             }
           } catch (err) {
             console.log('Silent AI check failed', err);
@@ -110,7 +110,7 @@ export default function SnapScreen({ navigation, route }: any) {
 
   const takePicture = async () => {
     setIsAiListening(false);
-    Speech.stop();
+    stopMinionSpeech();
     if (cameraRef.current) {
       const newPhoto = await cameraRef.current.takePictureAsync({ quality: 0.5, base64: true });
       if (!newPhoto?.base64) {
@@ -177,7 +177,7 @@ export default function SnapScreen({ navigation, route }: any) {
       }
 
       setIsAiListening(false);
-      Speech.stop();
+      stopMinionSpeech();
       photoBase64Ref.current = asset.base64;
       setPhoto(asset.uri);
       setCleanedUri(null);

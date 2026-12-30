@@ -11,13 +11,11 @@ function inr(n: number) {
   return Number(n).toLocaleString('en-IN')
 }
 
-function speakHelp() {
-  speakText('Type the money you spent on materials and the hours you worked. We show a fair price range. Move the slider to choose your selling price. Do not go below your cost floor. Then tap Next to review your listing.')
-}
-
 export default function Price() {
   const navigate = useNavigate()
   const t = useT()
+  const speakHelp = () =>
+    speakText(t('Type the money you spent on materials and the hours you worked. We show a fair price range. Move the slider to choose your selling price. Do not go below your cost floor. Then tap Next to review your listing.'))
   const [cost, setCost] = useState('180')
   const [hours, setHours] = useState('6')
   const [suggestion, setSuggestion] = useState<Suggestion | null>(null)

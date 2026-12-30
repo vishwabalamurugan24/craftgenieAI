@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { BACKEND_URL } from './config';
 
 export type GuideProduct = {
@@ -16,6 +17,7 @@ export type AskMinionArgs = {
   page?: string;
   language?: string;
   role?: 'seller' | 'buyer';
+  user_name?: string;
   product?: GuideProduct;
   catalog?: GuideProduct[];
 };
@@ -45,6 +47,7 @@ async function requestAnswer(args: AskMinionArgs, signal: AbortSignal): Promise<
       page: args.page || 'general',
       language: args.language || 'en',
       role: args.role || 'seller',
+      user_name: args.user_name || undefined,
       product: args.product,
       catalog: args.catalog,
     }),
@@ -62,4 +65,28 @@ async function requestAnswer(args: AskMinionArgs, signal: AbortSignal): Promise<
   const answer = typeof data?.answer === 'string' ? data.answer.trim() : '';
   if (!answer) throw new Error('Empty answer');
   return { answer, fallback: data?.fallback === true };
+}
+
+// Turn a voice note from the Genie chat into text, in the selected language.
+export async function transcribeGenieAudio(uri: string, language: string): Promise<string> {
+  const form = new FormData();
+  if (Platform.OS === 'web') {
+    const blob = await (await fetch(uri)).blob();
+    form.append('file', blob, 'genie.wav');
+  } else {
+    form.append('file', { uri, type: 'audio/wav', name: 'genie.wav' } as any);
+  }
+  form.append('language', language || 'en');
+  const res = await fetch(`${BACKEND_URL}/api/vision/transcribe`, { method: 'POST', body: form });
+  let data: any = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  if (!res.ok) {
+    const detail = typeof data?.detail === 'string' ? data.detail : '';
+    throw new Error(detail || `Request failed (${res.status})`);
+  }
+  return typeof data?.text === 'string' ? data.text.trim() : '';
 }

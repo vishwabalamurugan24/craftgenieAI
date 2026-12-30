@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { askGuide } from '../lib/api'
+import { askGuide, transcribeGuideVoice } from '../lib/api'
 import { speakText } from '../lib/language'
 import { useLang, useT } from '../lib/i18n'
 import { getTip, getTour } from '../lib/minionI18n'
 import { getRole } from '../lib/role'
+import { useAuth } from '../lib/auth'
 
 type Msg = { role: 'user' | 'minion'; text: string }
 
@@ -79,11 +80,18 @@ export default function MinionGuide() {
   const [voiceOn, setVoiceOn] = useState(true)
   const [speaking, setSpeaking] = useState(false)
   const [tourIndex, setTourIndex] = useState<number | null>(null)
+  const [recState, setRecState] = useState<'idle' | 'recording' | 'transcribing'>('idle')
   const panelRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const chunksRef = useRef<Blob[]>([])
 
   const { lang } = useLang()
   const t = useT()
+  const { profile } = useAuth()
+  const userName = profile?.name || ''
+  const isBuyerPath = location.pathname === '/marketplace' || location.pathname.startsWith('/product/')
+  const role = isBuyerPath ? 'buyer' : getRole() || 'seller'
   const tip = getTip(lang, location.pathname)
   const tourSteps = getTour(lang)
 
@@ -114,6 +122,13 @@ export default function MinionGuide() {
     if (el) el.scrollTop = el.scrollHeight
   }, [msgs, busy])
 
+  // On buyer pages, start with a short question when the panel opens.
+  useEffect(() => {
+    if (!open || !isBuyerPath) return
+    setMsgs((m) => (m.length === 0 ? [{ role: 'minion', text: t('What product are you looking for?') }] : m))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isBuyerPath])
+
   // Auto-speak tour step when it changes.
   useEffect(() => {
     if (tourIndex === null) return
@@ -125,14 +140,14 @@ export default function MinionGuide() {
     say(text)
   }, [tourIndex])
 
-  const send = async () => {
-    const q = input.trim()
-    if (!q || busy) return
+  const send = async (override?: string) => {
+    const q = (override ?? input).trim()
+    if (!q || busy || recState !== 'idle') return
     setInput('')
     setMsgs((m) => [...m, { role: 'user', text: q }])
     setBusy(true)
     try {
-      const res = await askGuide(q, location.pathname, lang)
+      const res = await askGuide(q, location.pathname, lang, role, undefined, userName || undefined)
       setMsgs((m) => [...m, { role: 'minion', text: res.answer }])
       say(res.answer)
     } catch (e: any) {
@@ -142,6 +157,66 @@ export default function MinionGuide() {
     } finally {
       setBusy(false)
     }
+  }
+
+  const finishVoice = async (blob: Blob) => {
+    if (!blob.size) {
+      setRecState('idle')
+      return
+    }
+    setRecState('transcribing')
+    try {
+      const text = await transcribeGuideVoice(blob, lang)
+      setRecState('idle')
+      if (text) {
+        await send(text)
+      } else {
+        const msg = t('Voice input is not available.')
+        setMsgs((m) => [...m, { role: 'minion', text: msg }])
+        say(msg)
+      }
+    } catch {
+      setRecState('idle')
+      const msg = t('Voice input is not available.')
+      setMsgs((m) => [...m, { role: 'minion', text: msg }])
+      say(msg)
+    }
+  }
+
+  const startVoice = async () => {
+    if (busy || recState !== 'idle') return
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        throw new Error('no mic')
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      chunksRef.current = []
+      const rec = new MediaRecorder(stream)
+      rec.ondataavailable = (e) => {
+        if (e.data.size) chunksRef.current.push(e.data)
+      }
+      rec.onstop = () => {
+        stream.getTracks().forEach((tr) => tr.stop())
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || 'audio/webm' })
+        mediaRecorderRef.current = null
+        void finishVoice(blob)
+      }
+      mediaRecorderRef.current = rec
+      window.speechSynthesis?.cancel()
+      setSpeaking(false)
+      rec.start()
+      setRecState('recording')
+    } catch {
+      setRecState('idle')
+      const msg = t('Voice input is not available.')
+      setMsgs((m) => [...m, { role: 'minion', text: msg }])
+      say(msg)
+    }
+  }
+
+  const stopVoice = () => {
+    const rec = mediaRecorderRef.current
+    if (rec && rec.state !== 'inactive') rec.stop()
   }
 
   const startTour = () => {
@@ -174,7 +249,8 @@ export default function MinionGuide() {
     })
   }
 
-  if (getRole() !== 'seller') return null
+  // Hide only on the language, welcome and login screens.
+  if (location.pathname === '/' || location.pathname === '/welcome' || location.pathname === '/auth') return null
 
   return (
     <>
@@ -207,7 +283,7 @@ export default function MinionGuide() {
             }}
           >
             <MinionAvatar size={32} speaking={speaking} />
-            <span>{t('Minion Guide')} {tourIndex !== null ? `(${t('Step')} ${tourIndex + 1}/${tourSteps.length})` : ''}</span>
+            <span>{t('Genie Guide')} {tourIndex !== null ? `(${t('Step')} ${tourIndex + 1}/${tourSteps.length})` : ''}</span>
             <button
               onClick={toggleVoice}
               title={voiceOn ? t('Mute voice') : t('Enable voice')}
@@ -261,31 +337,57 @@ export default function MinionGuide() {
                 {m.text}
               </div>
             ))}
-            {busy && <div style={{ alignSelf: 'flex-start', fontSize: 12, color: '#888' }}>Minion is thinking...</div>}
+            {recState === 'recording' ? (
+              <div style={{ alignSelf: 'flex-start', fontSize: 12, color: '#888' }}>{t('Listening...')}</div>
+            ) : busy || recState === 'transcribing' ? (
+              <div style={{ alignSelf: 'flex-start', fontSize: 12, color: '#888' }}>{t('Genie is thinking...')}</div>
+            ) : null}
           </div>
 
-          {tourIndex === null && (
+          {role !== 'buyer' && tourIndex === null && (
             <div style={{ padding: '0 8px 8px' }}>
               <button
                 onClick={startTour}
                 style={{ width: '100%', background: '#FD9839', color: '#181C1C', border: 'none', borderRadius: 8, padding: '8px', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}
               >
-                🎙 Start guided tour
+                🎙 {t('Start guided tour')}
               </button>
             </div>
           )}
 
           <div style={{ display: 'flex', gap: 6, padding: 8, borderTop: '1px solid #eee' }}>
+            <button
+              type="button"
+              onClick={() => (recState === 'recording' ? stopVoice() : void startVoice())}
+              disabled={busy || recState === 'transcribing'}
+              title={recState === 'recording' ? t('Stop recording') : t('Speak your question')}
+              aria-label={recState === 'recording' ? t('Stop recording') : t('Speak your question')}
+              style={{
+                width: 38,
+                height: 38,
+                flexShrink: 0,
+                borderRadius: '50%',
+                border: recState === 'recording' ? '1px solid #BA1A1A' : '1px solid #005454',
+                background: recState === 'recording' ? '#BA1A1A' : '#fff',
+                color: recState === 'recording' ? '#fff' : '#005454',
+                cursor: 'pointer',
+                fontSize: 16,
+                opacity: busy || recState === 'transcribing' ? 0.5 : 1,
+              }}
+            >
+              {recState === 'recording' ? '⏹' : '🎤'}
+            </button>
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && send()}
-              placeholder="Ask about selling..."
-              style={{ flex: 1, padding: '8px 10px', borderRadius: 8, border: '1px solid #ddd', fontSize: 14 }}
+              onKeyDown={(e) => e.key === 'Enter' && void send()}
+              placeholder={role === 'buyer' ? t('Ask about products...') : t('Ask about selling...')}
+              disabled={busy || recState !== 'idle'}
+              style={{ flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 8, border: '1px solid #ddd', fontSize: 14 }}
             />
             <button
-              onClick={send}
-              disabled={busy}
+              onClick={() => void send()}
+              disabled={busy || recState !== 'idle'}
               style={{ background: '#005454', color: '#fff', border: 'none', borderRadius: 8, padding: '8px 12px', cursor: 'pointer' }}
             >
               {t('Send')}
@@ -295,7 +397,7 @@ export default function MinionGuide() {
       )}
       <button
         onClick={() => setOpen((v) => !v)}
-        aria-label={t('Open Minion Guide')}
+        aria-label={t('Open Genie Guide')}
         style={{
           position: 'fixed',
           bottom: 24,

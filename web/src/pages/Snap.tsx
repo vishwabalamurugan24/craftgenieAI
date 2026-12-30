@@ -14,13 +14,11 @@ function readAsDataUrl(file: File): Promise<string> {
   })
 }
 
-function speakHelp() {
-  speakText('Take a photo of your craft, or pick one from the gallery. The background is removed for you. Then tap Next to describe it by voice.')
-}
-
 export default function Snap() {
   const navigate = useNavigate()
   const t = useT()
+  const speakHelp = () =>
+    speakText(t('Take a photo of your craft, or pick one from the gallery. The background is removed for you. Then tap Next to describe it by voice.'))
   const cameraRef = useRef<HTMLInputElement>(null)
   const galleryRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
