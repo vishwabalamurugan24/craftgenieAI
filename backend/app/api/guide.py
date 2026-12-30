@@ -119,6 +119,9 @@ def foreign_words(answer: str, language: str) -> list[str]:
         if any(not (n.startswith(target) or n.startswith("LATIN")) for n in names):
             bad.append(word)
         elif len(word) >= 3 and word.lower() not in LATIN_ALLOWED:
+            # Allow Latin proper nouns (artisan names, brands) and acronyms.
+            if word.isupper() or (word[0].isupper() and word[1:].islower()):
+                continue
             bad.append(word)
     return bad[:5]
 
@@ -158,14 +161,11 @@ Rules:
 
 
 def safe_reply(language: str, product: dict | None) -> str:
-    """Short fallback text in the asked language, plus any known product facts."""
+    """Short fallback text in the asked language, plus price only (language-neutral)."""
     text = SAFE_REPLIES.get(language, SAFE_REPLIES["en"])
     if not product:
         return text
     facts = []
-    title = str(product.get("title") or product.get("title_local") or "").strip()
-    if title:
-        facts.append(title)
     price = product.get("price")
     if isinstance(price, (int, float)) and not isinstance(price, bool) and price > 0:
         facts.append(f"₹{int(price)}")
