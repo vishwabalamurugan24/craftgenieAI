@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { setLang, speakText } from '../lib/language'
+import { getLang, setLang, speakText } from '../lib/language'
 import { useLang, useT } from '../lib/i18n'
 
 type Lang = {
@@ -21,7 +21,7 @@ const LANGS: Lang[] = [
 ]
 
 export default function Language() {
-  const [selected, setSelected] = useState<Lang>(LANGS[0])
+  const [selected, setSelected] = useState<Lang>(() => LANGS.find((l) => l.code === getLang()) || LANGS[0])
   const navigate = useNavigate()
   const { setLang: setLangCtx } = useLang()
   const t = useT()

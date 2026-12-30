@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -54,7 +54,7 @@ export default function LanguageScreen({ navigation }: any) {
     return LANGUAGES.find((l) => l.code === code) || LANGUAGES[LANGUAGES.length - 1];
   });
   const [sample, setSample] = useState(selected.sample);
-  const t = getStrings(codeToLang(selected.code));
+  const t = useMemo(() => getStrings(codeToLang(selected.code)), [selected.code]);
 
   const selectLang = (lang: Language) => {
     setSelected(lang);

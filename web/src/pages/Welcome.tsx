@@ -115,14 +115,14 @@ export default function Welcome() {
 
       <footer className="flex flex-col gap-gutter-sm pb-gutter-md">
         <button
-          onClick={() => navigate(roleHome(role))}
+          onClick={() => navigate(`/auth?next=${roleHome(role)}&view=email&mode=register`)}
           className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[52px] rounded-full bg-light-primary text-light-on-primary font-label text-label-lg shadow-[0_8px_20px_-4px_rgba(0,84,84,0.35)]"
         >
           {t('Sign Up')}
           <span className="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
         </button>
         <button
-          onClick={() => navigate(`/auth?next=${roleHome(role)}`)}
+          onClick={() => navigate(`/auth?next=${roleHome(role)}&view=email&mode=login`)}
           className="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[52px] rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant/60 font-label text-label-lg"
         >
           {t('Login')}

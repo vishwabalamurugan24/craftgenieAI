@@ -17,7 +17,9 @@ export default function Auth() {
   const next = params.get('next') || '/home'
   const { sendOtp, verifyOtp } = useAuth()
 
-  const [view, setView] = useState<'phone' | 'email'>('phone')
+  const initialView = params.get('view') === 'email' ? 'email' : 'phone'
+  const initialMode = params.get('mode') === 'register' ? 'register' : 'login'
+  const [view, setView] = useState<'phone' | 'email'>(initialView)
   const [phone, setPhone] = useState('')
   const [otpSent, setOtpSent] = useState(false)
   const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(''))
@@ -237,18 +239,18 @@ export default function Auth() {
           </div>
         </main>
       ) : (
-        <EmailAuth next={next} onBack={() => setView('phone')} />
+        <EmailAuth next={next} onBack={() => setView('phone')} initialMode={initialMode} />
       )}
 
     </div>
   )
 }
 
-function EmailAuth({ next, onBack }: { next: string; onBack: () => void }) {
+function EmailAuth({ next, onBack, initialMode = 'login' }: { next: string; onBack: () => void; initialMode?: 'login' | 'register' }) {
   const navigate = useNavigate()
   const t = useT()
   const { signIn, signUp } = useAuth()
-  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
