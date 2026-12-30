@@ -83,30 +83,25 @@ export default function SnapScreen({ navigation, route }: any) {
     let interval: any;
     if (!isPreview && aiTipsOn && permission?.granted && !photo && isAiListening && !isCapturingRef.current) {
       interval = setInterval(async () => {
-        if (isCapturingRef.current) return;
-        if (cameraRef.current) {
-          try {
-            const silentPhoto = await cameraRef.current.takePictureAsync({
-              quality: 0.05,
-              base64: true,
-              skipProcessing: true,
-            });
-            if (isCapturingRef.current) return;
-            const res = await fetch(`${BACKEND_URL}/api/vision/check-camera`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ image_base64: silentPhoto.base64, language }),
-            });
-            const data = await res.json();
-            if (isCapturingRef.current) return;
-            if (data.advice && data.advice !== aiAdvice) {
-              setAiAdvice(data.advice);
-              // Show the tip as text only. Do not speak it, so the voice does not
-              // play over the photo capture and cleanup step.
-            }
-          } catch (err) {
-            console.log('Silent AI check failed', err);
+        if (isCapturingRef.current || !cameraRef.current) return;
+        try {
+          const silentPhoto = await cameraRef.current.takePictureAsync({
+            quality: 0.05,
+            base64: true,
+            skipProcessing: true,
+          });
+          if (isCapturingRef.current) return;
+          const res = await fetch(`${BACKEND_URL}/api/vision/check-camera`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image_base64: silentPhoto.base64, language }),
+          });
+          const data = await res.json();
+          if (!isCapturingRef.current && data.advice && data.advice !== aiAdvice) {
+            setAiAdvice(data.advice);
           }
+        } catch (err) {
+          console.log('Silent AI check failed', err);
         }
       }, 5000);
     }
@@ -132,45 +127,39 @@ export default function SnapScreen({ navigation, route }: any) {
     }
   };
 
-  const fetchClean = async (data: string, signal?: AbortSignal) => {
-    const response = await fetch(`${BACKEND_URL}/api/images/clean`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image_base64: data }),
-      signal,
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result?.detail || t.errCleanImage);
-    if (!result?.cleaned_image) throw new Error(t.errCleanImage);
-    return `data:image/png;base64,${result.cleaned_image}`;
-  };
-
-  const processPhoto = async (base64Data?: string, isRetry = false) => {
+  const processPhoto = async (base64Data?: string) => {
     const data = base64Data || photoBase64Ref.current;
     if (!data) {
       Alert.alert(t.alertError, t.errNoPhoto);
       return;
     }
     setCleanError(null);
-    try {
-      setIsProcessing(true);
+    const runOnce = async () => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 45000);
-      let uri: string;
       try {
-        uri = await fetchClean(data, controller.signal);
-      } catch (err: any) {
-        const isTimeout =
-          err?.name === 'AbortError' || /timeout|aborted/i.test(String(err?.message || ''));
-        if (isTimeout && !isRetry) {
-          // Retry once on timeout.
-          clearTimeout(timer);
-          setIsProcessing(false);
-          return processPhoto(base64Data, true);
-        }
-        throw err;
+        const res = await fetch(`${BACKEND_URL}/api/images/clean`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image_base64: data }),
+          signal: controller.signal,
+        });
+        const result = await res.json();
+        if (!res.ok || !result?.cleaned_image) throw new Error(result?.detail || t.errCleanImage);
+        return `data:image/png;base64,${result.cleaned_image}`;
       } finally {
         clearTimeout(timer);
+      }
+    };
+    try {
+      setIsProcessing(true);
+      let uri: string;
+      try {
+        uri = await runOnce();
+      } catch (err: any) {
+        const isTimeout = err?.name === 'AbortError' || /timeout|aborted/i.test(String(err?.message || ''));
+        if (!isTimeout) throw err;
+        uri = await runOnce(); // retry once on timeout
       }
       setCleanedUri(uri);
       setCleanError(null);

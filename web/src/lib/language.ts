@@ -79,8 +79,7 @@ export async function speakText(text: string) {
     currentAudio = null
   }
   const raw = (import.meta as any).env?.VITE_BACKEND_URL || 'http://127.0.0.1:8000'
-  let backend = String(raw).trim().replace(/\/+$/, '')
-  while (backend.endsWith('.')) backend = backend.slice(0, -1)
+  const backend = String(raw).trim().replace(/\/+$/, '').replace(/\.+$/, '')
   const lang = getLang()
   try {
     const url = `${backend}/api/tts?text=${encodeURIComponent(clean)}&lang=${encodeURIComponent(lang)}`

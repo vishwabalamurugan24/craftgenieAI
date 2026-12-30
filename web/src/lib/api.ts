@@ -3,8 +3,7 @@ import type { DescriptionOption } from './draft'
 export const BACKEND_URL =
   ((import.meta.env.VITE_BACKEND_URL as string | undefined) || 'http://127.0.0.1:8000')
     .trim()
-    .replace(/\/+$/, '')
-    .replace(/\.+$/, '')
+    .replace(/[./]+$/, '')
 
 export class ApiError extends Error {
   status: number
