@@ -18,7 +18,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStrings } from '../utils/i18n';
 import { getAppLanguage } from '../utils/languageStore';
 import { BACKEND_URL } from '../utils/config';
-import { speakMinion, stopMinionSpeech } from '../utils/minionSpeech';
+import { stopMinionSpeech } from '../utils/minionSpeech';
 
 const VIEWFINDER_IMAGE =
   'https://lh3.googleusercontent.com/aida/ALJJyrC-taBSMhLviebtU0kKP_r_9Ia7gezOBANOEwfL3nT-LQQXBvcfLzuHxzaqsyUF9S3WO5jVKqdkMB-dwLhLgE8RAp2TCL6tuYX73tOd5GxHMdDyaEr3zzKWMbHITJCKJt_FkW6y3yl0pYOXMEetLLC2InyP-JKCcLT3dJ9WKXShUaWHQbM3I-q7okBsPitnU1CzBokdeLLtKs6U6N30uYaFwCSFNjFXYMRzmll3EDM8IPcPtVfxJ4QOeg';
@@ -60,6 +60,7 @@ export default function SnapScreen({ navigation, route }: any) {
   const [aiTipsOn, setAiTipsOn] = useState(true);
   const cameraRef = useRef<any>(null);
   const photoBase64Ref = useRef<string | null>(null);
+  const isCapturingRef = useRef(false);
 
   useEffect(() => {
     AsyncStorage.getItem('craftgenie:aiTips').then((value) => {
@@ -79,8 +80,9 @@ export default function SnapScreen({ navigation, route }: any) {
 
   useEffect(() => {
     let interval: any;
-    if (!isPreview && aiTipsOn && permission?.granted && !photo && isAiListening) {
+    if (!isPreview && aiTipsOn && permission?.granted && !photo && isAiListening && !isCapturingRef.current) {
       interval = setInterval(async () => {
+        if (isCapturingRef.current) return;
         if (cameraRef.current) {
           try {
             const silentPhoto = await cameraRef.current.takePictureAsync({
@@ -88,16 +90,18 @@ export default function SnapScreen({ navigation, route }: any) {
               base64: true,
               skipProcessing: true,
             });
+            if (isCapturingRef.current) return;
             const res = await fetch(`${BACKEND_URL}/api/vision/check-camera`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ image_base64: silentPhoto.base64, language }),
             });
             const data = await res.json();
+            if (isCapturingRef.current) return;
             if (data.advice && data.advice !== aiAdvice) {
               setAiAdvice(data.advice);
-              // Speak through the same voice path as the Minion, in the selected language.
-              void speakMinion(data.advice, language);
+              // Show the tip as text only. Do not speak it, so the voice does not
+              // play over the photo capture and cleanup step.
             }
           } catch (err) {
             console.log('Silent AI check failed', err);
@@ -109,6 +113,7 @@ export default function SnapScreen({ navigation, route }: any) {
   }, [permission, photo, isAiListening, aiTipsOn, isPreview]);
 
   const takePicture = async () => {
+    isCapturingRef.current = true;
     setIsAiListening(false);
     stopMinionSpeech();
     if (cameraRef.current) {
@@ -153,6 +158,7 @@ export default function SnapScreen({ navigation, route }: any) {
   };
 
   const pickFromGallery = async () => {
+    isCapturingRef.current = true;
     try {
       // The browser does not need a photo permission request.
       if (Platform.OS !== 'web') {
@@ -189,6 +195,7 @@ export default function SnapScreen({ navigation, route }: any) {
   };
 
   const retakePhoto = () => {
+    isCapturingRef.current = false;
     photoBase64Ref.current = null;
     setPhoto(null);
     setCleanedUri(null);
