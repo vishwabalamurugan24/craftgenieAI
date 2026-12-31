@@ -19,6 +19,8 @@ import { useStrings } from '../utils/i18n';
 import { getAppLanguage } from '../utils/languageStore';
 import { BACKEND_URL } from '../utils/config';
 import { stopMinionSpeech } from '../utils/minionSpeech';
+import { compressDataUrl, compressPhotoBase64 } from '../utils/imageCompress';
+import { NetError, fetchWithTimeout, isTimeout, netErrorMessage } from '../utils/net';
 
 const VIEWFINDER_IMAGE =
   'https://lh3.googleusercontent.com/aida/ALJJyrC-taBSMhLviebtU0kKP_r_9Ia7gezOBANOEwfL3nT-LQQXBvcfLzuHxzaqsyUF9S3WO5jVKqdkMB-dwLhLgE8RAp2TCL6tuYX73tOd5GxHMdDyaEr3zzKWMbHITJCKJt_FkW6y3yl0pYOXMEetLLC2InyP-JKCcLT3dJ9WKXShUaWHQbM3I-q7okBsPitnU1CzBokdeLLtKs6U6N30uYaFwCSFNjFXYMRzmll3EDM8IPcPtVfxJ4QOeg';
@@ -91,11 +93,15 @@ export default function SnapScreen({ navigation, route }: any) {
             skipProcessing: true,
           });
           if (isCapturingRef.current) return;
-          const res = await fetch(`${BACKEND_URL}/api/vision/check-camera`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ image_base64: silentPhoto.base64, language }),
-          });
+          const res = await fetchWithTimeout(
+            `${BACKEND_URL}/api/vision/check-camera`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ image_base64: silentPhoto.base64, language }),
+            },
+            10000,
+          );
           const data = await res.json();
           if (!isCapturingRef.current && data.advice && data.advice !== aiAdvice) {
             setAiAdvice(data.advice);
@@ -112,18 +118,31 @@ export default function SnapScreen({ navigation, route }: any) {
     isCapturingRef.current = true;
     setIsAiListening(false);
     stopMinionSpeech();
-    if (cameraRef.current) {
-      const newPhoto = await cameraRef.current.takePictureAsync({ quality: 0.5, base64: true });
-      if (!newPhoto?.base64) {
-        Alert.alert(t.alertError, t.errPhotoRead);
-        setIsAiListening(true);
-        return;
+    try {
+      if (cameraRef.current) {
+        const newPhoto = await cameraRef.current.takePictureAsync({ quality: 0.6, base64: true });
+        if (!newPhoto?.uri && !newPhoto?.base64) {
+          Alert.alert(t.alertError, t.errPhotoRead);
+          setIsAiListening(true);
+          return;
+        }
+        setPhoto(newPhoto.uri);
+        setCleanedUri(null);
+        // Shrink the photo before upload so weak networks can send it.
+        const uploadBase64 = await compressPhotoBase64(newPhoto.uri, newPhoto.base64 || '');
+        if (!uploadBase64) {
+          Alert.alert(t.alertError, t.errPhotoRead);
+          setIsAiListening(true);
+          return;
+        }
+        photoBase64Ref.current = uploadBase64;
+        // Auto-clean
+        processPhoto(uploadBase64);
       }
-      photoBase64Ref.current = newPhoto.base64;
-      setPhoto(newPhoto.uri);
-      setCleanedUri(null);
-      // Auto-clean
-      processPhoto(newPhoto.base64);
+    } catch (err) {
+      console.log('Capture failed', err);
+      Alert.alert(t.alertError, t.errPhotoRead);
+      setIsAiListening(true);
     }
   };
 
@@ -135,21 +154,20 @@ export default function SnapScreen({ navigation, route }: any) {
     }
     setCleanError(null);
     const runOnce = async () => {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 45000);
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/images/clean`, {
+      const res = await fetchWithTimeout(
+        `${BACKEND_URL}/api/images/clean`,
+        {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ image_base64: data }),
-          signal: controller.signal,
-        });
-        const result = await res.json();
-        if (!res.ok || !result?.cleaned_image) throw new Error(result?.detail || t.errCleanImage);
-        return `data:image/png;base64,${result.cleaned_image}`;
-      } finally {
-        clearTimeout(timer);
-      }
+        },
+        45000,
+      );
+      const result = await res.json();
+      if (!res.ok || !result?.cleaned_image) throw new Error(result?.detail || t.errCleanImage);
+      const rawDataUrl = `data:image/png;base64,${result.cleaned_image}`;
+      // Shrink the cleaned photo before the next screens upload it.
+      return compressDataUrl(rawDataUrl);
     };
     try {
       setIsProcessing(true);
@@ -157,16 +175,15 @@ export default function SnapScreen({ navigation, route }: any) {
       try {
         uri = await runOnce();
       } catch (err: any) {
-        const isTimeout = err?.name === 'AbortError' || /timeout|aborted/i.test(String(err?.message || ''));
-        if (!isTimeout) throw err;
+        if (!isTimeout(err)) throw err;
         uri = await runOnce(); // retry once on timeout
       }
       setCleanedUri(uri);
-      setCleanError(null);
     } catch (error: any) {
+      const message = error instanceof NetError ? netErrorMessage(t, error) : error?.message || t.netErrBackend;
       setCleanedUri(null);
-      setCleanError(error?.message || t.netErrBackend);
-      Alert.alert(t.netErrTitle, error?.message || t.netErrBackend);
+      setCleanError(message);
+      Alert.alert(t.netErrTitle, message);
     } finally {
       setIsProcessing(false);
     }
@@ -192,17 +209,22 @@ export default function SnapScreen({ navigation, route }: any) {
       if (result.canceled || !result.assets?.length) return;
 
       const asset = result.assets[0];
-      if (!asset.base64) {
+      if (!asset.base64 && !asset.uri) {
         Alert.alert(t.alertError, t.errPhotoRead);
         return;
       }
 
       setIsAiListening(false);
       stopMinionSpeech();
-      photoBase64Ref.current = asset.base64;
+      const uploadBase64 = await compressPhotoBase64(asset.uri, asset.base64 || '');
+      if (!uploadBase64) {
+        Alert.alert(t.alertError, t.errPhotoRead);
+        return;
+      }
+      photoBase64Ref.current = uploadBase64;
       setPhoto(asset.uri);
       setCleanedUri(null);
-      processPhoto(asset.base64);
+      processPhoto(uploadBase64);
     } catch (err) {
       console.log('Gallery pick failed', err);
       Alert.alert(t.alertGallery, t.galleryErr);
@@ -348,7 +370,7 @@ export default function SnapScreen({ navigation, route }: any) {
                     activeOpacity={0.85}
                   >
                     <MaterialIcons name="refresh" size={24} color={COLORS.primary} />
-                    <Text style={styles.retakeButtonText}>{t.retake}</Text>
+                    <Text style={styles.retakeButtonText}>{t.reviewTryAgain}</Text>
                   </TouchableOpacity>
                 </View>
               ) : (

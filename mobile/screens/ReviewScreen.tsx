@@ -17,6 +17,8 @@ import { useStrings } from '../utils/i18n';
 import { getAppLanguage } from '../utils/languageStore';
 import { BACKEND_URL } from '../utils/config';
 import { buildLocalTitle } from '../utils/listingText';
+import { fetchWithTimeout, netErrorMessage } from '../utils/net';
+import { saveLocalDraft, type LocalListingPayload } from '../utils/localDrafts';
 
 type Option = {
   style: string;
@@ -108,10 +110,11 @@ export default function ReviewScreen({ navigation, route }: any) {
       formData.append('language', language || 'auto');
       formData.append('craft_type', 'handloom_saree');
 
-      const response = await fetch(`${BACKEND_URL}/api/voice/to-description`, {
-        method: 'POST',
-        body: formData,
-      });
+      const response = await fetchWithTimeout(
+        `${BACKEND_URL}/api/voice/to-description`,
+        { method: 'POST', body: formData },
+        60000,
+      );
 
       const responseText = await response.text();
       let data: any;
@@ -137,9 +140,7 @@ export default function ReviewScreen({ navigation, route }: any) {
       setOptions(Array.isArray(data.options) && data.options.length > 0 ? data.options : []);
       setSelectedIndex(0);
     } catch (error: any) {
-      setAiError(
-        `${t.errBackendRuns} ${BACKEND_URL}`
-      );
+      setAiError(netErrorMessage(t, error));
     } finally {
       setIsLoading(false);
     }
@@ -161,25 +162,45 @@ export default function ReviewScreen({ navigation, route }: any) {
       return;
     }
 
+    const payload: LocalListingPayload = {
+      title,
+      title_local: localTitle,
+      description_en: selected.en,
+      description_hi: selected.hi,
+      description_local: localDescription,
+      language,
+      price: suggestedPrice,
+      image_base64: photoUri,
+      tags: selected.tags,
+      status,
+    };
+
     try {
       setIsSaving(true);
 
-      const response = await fetch(`${BACKEND_URL}/api/listings/create`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          title_local: localTitle,
-          description_en: selected.en,
-          description_hi: selected.hi,
-          description_local: localDescription,
-          language,
-          price: suggestedPrice,
-          image_base64: photoUri,
-          tags: selected.tags,
-          status,
-        }),
-      });
+      let response: Response;
+      try {
+        response = await fetchWithTimeout(
+          `${BACKEND_URL}/api/listings/create`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          },
+          45000,
+        );
+      } catch (netError) {
+        // No network: keep the draft on the phone so no work is lost.
+        try {
+          await saveLocalDraft(payload);
+          Alert.alert(t.offlineDraftTitle, t.offlineDraftBody, [
+            { text: t.ok, onPress: () => navigation.navigate('MyProducts') },
+          ]);
+        } catch {
+          Alert.alert(t.saveFailedTitle, netErrorMessage(t, netError));
+        }
+        return;
+      }
 
       if (!response.ok) {
         let message = t.errSaveListing;

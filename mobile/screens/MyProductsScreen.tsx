@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
   Text,
@@ -18,6 +19,8 @@ import { BACKEND_URL } from '../utils/config';
 import { buildListingText, listingDescription, listingTitle } from '../utils/listingText';
 import { useStrings } from '../utils/i18n';
 import { getAppLanguage } from '../utils/languageStore';
+import { NetError, fetchWithTimeout, netErrorMessage } from '../utils/net';
+import { getLocalDrafts, removeLocalDraft, syncLocalDrafts, uploadLocalDraft } from '../utils/localDrafts';
 
 const COLORS = {
   primary: '#005454',
@@ -56,6 +59,8 @@ type Listing = {
   image_url?: string;
   tags?: string[];
   status?: string;
+  local?: boolean;
+  localId?: string;
 };
 
 export default function MyProductsScreen({ navigation, route }: any) {
@@ -82,6 +87,7 @@ export default function MyProductsScreen({ navigation, route }: any) {
       : []
   );
   const [loading, setLoading] = useState(!isPreview);
+  const [loadError, setLoadError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const [showDetail, setShowDetail] = useState(false);
@@ -89,24 +95,50 @@ export default function MyProductsScreen({ navigation, route }: any) {
   const [filter, setFilter] = useState<'all' | 'live' | 'draft'>('all');
   const [helpOpen, setHelpOpen] = useState(false);
 
-  const fetchProducts = useCallback(async () => {
+  const loadAll = useCallback(async () => {
     try {
-      const [drafts, active] = await Promise.all([
-        fetch(`${BACKEND_URL}/api/listings/drafts`).then((r) => (r.ok ? r.json() : { listings: [] })),
-        fetch(`${BACKEND_URL}/api/listings/all`).then((r) => (r.ok ? r.json() : { listings: [] })),
-      ]);
-      setProducts([...(drafts.listings || []), ...(active.listings || [])]);
-    } catch (error) {
-      console.error(error);
-      Alert.alert(t.netErrTitle, t.mpNetworkErrBody);
+      setLoadError('');
+      // Upload phone drafts first when the network is back.
+      await syncLocalDrafts().catch(() => undefined);
+      const pending = await getLocalDrafts();
+      const localItems: Listing[] = pending.map((d) => ({
+        id: d.id,
+        localId: d.id,
+        local: true,
+        title: d.payload.title,
+        language: d.payload.language,
+        title_local: d.payload.title_local,
+        description_local: d.payload.description_local,
+        description_en: d.payload.description_en,
+        description_hi: d.payload.description_hi,
+        price: d.payload.price,
+        tags: d.payload.tags,
+        image_url: d.payload.image_base64,
+        status: 'draft',
+      }));
+      try {
+        const [draftsRes, activeRes] = await Promise.all([
+          fetchWithTimeout(`${BACKEND_URL}/api/listings/drafts`),
+          fetchWithTimeout(`${BACKEND_URL}/api/listings/all`),
+        ]);
+        if (!draftsRes.ok || !activeRes.ok) throw new Error('load failed');
+        const [drafts, active] = await Promise.all([draftsRes.json(), activeRes.json()]);
+        setProducts([...localItems, ...(drafts.listings || []), ...(active.listings || [])]);
+      } catch (error) {
+        console.error(error);
+        setProducts(localItems);
+        setLoadError(error instanceof NetError ? netErrorMessage(t, error) : t.mpNetworkErrBody);
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
-  useEffect(() => {
-    if (!isPreview) void fetchProducts();
-  }, [fetchProducts, isPreview]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!isPreview) void loadAll();
+    }, [loadAll, isPreview]),
+  );
 
   const copyText = async (item: Listing) => {
     await Clipboard.setStringAsync(
@@ -121,10 +153,41 @@ export default function MyProductsScreen({ navigation, route }: any) {
     Alert.alert(t.mpCopiedTitle, t.mpCopiedBody);
   };
 
-  const publish = async (item: Listing) => {
+  const uploadLocal = async (item: Listing) => {
+    const localId = item.localId;
+    if (!localId) return;
     try {
       setBusyId(item.id);
-      const response = await fetch(`${BACKEND_URL}/api/listings/${item.id}/publish`, { method: 'POST' });
+      const pending = await getLocalDrafts();
+      const draft = pending.find((d) => d.id === localId);
+      if (!draft) {
+        await loadAll();
+        return;
+      }
+      await uploadLocalDraft(draft);
+      await removeLocalDraft(localId);
+      setSelected(null);
+      setShowDetail(false);
+      await loadAll();
+    } catch (error) {
+      const detail =
+        error instanceof NetError ? netErrorMessage(t, error) : (error as any)?.message;
+      Alert.alert(t.mpUploadFailedTitle, detail ? `${t.mpUploadFailedBody}\n${detail}` : t.mpUploadFailedBody);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const publish = async (item: Listing) => {
+    if (item.local && item.localId) {
+      await uploadLocal(item);
+      return;
+    }
+    try {
+      setBusyId(item.id);
+      const response = await fetchWithTimeout(`${BACKEND_URL}/api/listings/${item.id}/publish`, {
+        method: 'POST',
+      });
       if (!response.ok) {
         let message = t.mpErrPublish;
         try {
@@ -136,9 +199,9 @@ export default function MyProductsScreen({ navigation, route }: any) {
         Alert.alert(t.mpPublishFailed, message);
         return;
       }
-      await fetchProducts();
+      await loadAll();
     } catch (error) {
-      Alert.alert(t.netErrTitle, t.netErrConnect);
+      Alert.alert(t.netErrTitle, netErrorMessage(t, error));
     } finally {
       setBusyId(null);
     }
@@ -158,9 +221,10 @@ export default function MyProductsScreen({ navigation, route }: any) {
 
   const toggleDetail = () => setShowDetail((v) => !v);
 
-  const isDraft = (item: Listing) => item.status === 'draft';
+  const isDraft = (item: Listing) => item.status === 'draft' || item.local === true;
 
   const badgeFor = (item: Listing) => {
+    if (item.local) return { label: t.mpOnPhone, variant: 'draft' as const };
     if (isDraft(item)) return { label: t.badgeDraft, variant: 'draft' as const };
     if (item.status === 'active') return { label: t.badgePublished, variant: 'published' as const };
     return { label: t.badgeLiveEsaras, variant: 'live' as const };
@@ -254,6 +318,15 @@ export default function MyProductsScreen({ navigation, route }: any) {
               </TouchableOpacity>
             </View>
 
+            {loadError ? (
+              <View style={styles.errorBanner}>
+                <Text style={styles.errorBannerText}>{loadError}</Text>
+                <TouchableOpacity style={styles.errorRetryBtn} onPress={() => void loadAll()} activeOpacity={0.85}>
+                  <Text style={styles.errorRetryText}>{t.mkRetry}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
             {/* Listing cards */}
             <View style={styles.cardsList}>
               {filtered.map((item) => {
@@ -342,8 +415,14 @@ export default function MyProductsScreen({ navigation, route }: any) {
                       <ActivityIndicator color={COLORS.onSecondaryContainer} size="small" />
                     ) : (
                       <>
-                        <MaterialIcons name="publish" size={18} color={COLORS.onSecondaryContainer} />
-                        <Text style={styles.republishText}>{t.mpRepublish}</Text>
+                        <MaterialIcons
+                          name={selected.local ? 'cloud-upload' : 'publish'}
+                          size={18}
+                          color={COLORS.onSecondaryContainer}
+                        />
+                        <Text style={styles.republishText}>
+                          {selected.local ? t.mpUploadNow : t.mpRepublish}
+                        </Text>
                       </>
                     )}
                   </TouchableOpacity>
@@ -432,6 +511,10 @@ const styles = StyleSheet.create({
   toggleButton: { minHeight: 44, paddingHorizontal: 16, borderRadius: 9999, backgroundColor: COLORS.secondaryContainer, borderWidth: 1, borderColor: COLORS.outlineVariant, alignItems: 'center', justifyContent: 'center' },
   toggleButtonText: { fontSize: 14, fontWeight: '700', color: COLORS.onSecondaryContainer },
   scrollContent: { gap: 12, paddingBottom: 16 },
+  errorBanner: { backgroundColor: COLORS.errorContainer, borderRadius: 12, padding: 12, gap: 8 },
+  errorBannerText: { fontSize: 14, fontWeight: '600', color: COLORS.onErrorContainer },
+  errorRetryBtn: { alignSelf: 'flex-start', minHeight: 40, paddingHorizontal: 16, borderRadius: 10, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  errorRetryText: { fontSize: 14, fontWeight: '700', color: COLORS.onPrimary },
   filterRow: { flexDirection: 'row', gap: 8 },
   filterPill: { minHeight: 40, paddingHorizontal: 16, borderRadius: 9999, backgroundColor: COLORS.surfaceContainerLowest, borderWidth: 1, borderColor: COLORS.outlineVariant, alignItems: 'center', justifyContent: 'center' },
   filterPillActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },

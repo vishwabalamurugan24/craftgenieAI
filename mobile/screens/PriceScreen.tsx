@@ -12,6 +12,7 @@ import {
 import { MaterialIcons } from '@expo/vector-icons';
 import { useStrings } from '../utils/i18n';
 import { BACKEND_URL } from '../utils/config';
+import { fetchWithTimeout, netErrorMessage } from '../utils/net';
 
 const COLORS = {
   primary: '#005454',
@@ -38,6 +39,7 @@ export default function PriceScreen({ navigation, route }: any) {
   const [materialCost, setMaterialCost] = useState(isPreview ? 200 : 500);
   const [hours, setHours] = useState(isPreview ? 4 : 6);
   const [suggestion, setSuggestion] = useState<any>(null);
+  const [priceError, setPriceError] = useState('');
   const [showManual, setShowManual] = useState(false);
   const [customPrice, setCustomPrice] = useState('');
 
@@ -54,25 +56,33 @@ export default function PriceScreen({ navigation, route }: any) {
   const getSuggestion = async () => {
     if (isPreview || (materialCost === 0 && hours === 0)) {
       setSuggestion(null);
+      setPriceError('');
       return;
     }
     try {
-      const response = await fetch(`${BACKEND_URL}/api/pricing/suggest`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          material_cost: materialCost,
-          hours_worked: hours,
-          craft_type: route?.params?.craftType || 'other',
-        }),
-      });
+      setPriceError('');
+      const response = await fetchWithTimeout(
+        `${BACKEND_URL}/api/pricing/suggest`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            material_cost: materialCost,
+            hours_worked: hours,
+            craft_type: route?.params?.craftType || 'other',
+          }),
+        },
+        15000,
+      );
       if (response.ok) {
         setSuggestion(await response.json());
       } else {
         setSuggestion(null);
+        setPriceError(t.priceNetErr);
       }
     } catch (error) {
       setSuggestion(null);
+      setPriceError(netErrorMessage(t, error));
     }
   };
 
@@ -176,6 +186,15 @@ export default function PriceScreen({ navigation, route }: any) {
           <Text style={styles.suggestionBody}>{t.priceSuggestBody}</Text>
         </View>
 
+        {priceError ? (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{priceError}</Text>
+            <TouchableOpacity style={styles.retryButton} onPress={getSuggestion} activeOpacity={0.85}>
+              <Text style={styles.retryButtonText}>{t.reviewTryAgain}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
         {/* Manual override box */}
         {showManual && (
           <View style={styles.manualBox}>
@@ -244,6 +263,10 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 12, fontWeight: '700', color: COLORS.onSuccessContainer },
   priceRange: { fontSize: 28, lineHeight: 34, fontFamily: 'FiraCode_500Medium', fontWeight: '800', color: COLORS.onSurface },
   suggestionBody: { fontSize: 16, color: COLORS.onSurfaceVariant },
+  errorBox: { backgroundColor: '#FFDAD6', borderRadius: 12, padding: 16, gap: 10 },
+  errorText: { fontSize: 15, fontWeight: '600', color: '#93000A' },
+  retryButton: { minHeight: 48, borderRadius: 10, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  retryButtonText: { fontSize: 16, fontWeight: '700', color: COLORS.onPrimary },
   manualBox: { backgroundColor: COLORS.surfaceContainerLow, borderWidth: 1, borderColor: COLORS.outlineVariant, borderRadius: 12, padding: 16, gap: 4 },
   manualInput: { minHeight: 56, paddingHorizontal: 16, borderRadius: 12, backgroundColor: COLORS.surfaceContainerLowest, borderWidth: 2, borderColor: COLORS.primary, fontSize: 24, fontFamily: 'FiraCode_500Medium', fontWeight: '700', color: COLORS.onSurface },
   footer: { gap: 8, paddingBottom: 16 },

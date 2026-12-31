@@ -11,6 +11,16 @@ router = APIRouter(prefix="/api/listings", tags=["listings"])
 
 BUCKET = "craft-media"
 
+
+def decode_image_upload(image_base64: str) -> tuple[bytes, str, str]:
+    """Return image bytes, file extension and content type from a base64 or data URL."""
+    data = image_base64.split(",")[-1]
+    raw = base64.b64decode(data)
+    is_jpeg = image_base64.lower().startswith("data:image/jpeg") or raw[:3] == b"\xff\xd8\xff"
+    if is_jpeg:
+        return raw, "jpg", "image/jpeg"
+    return raw, "png", "image/png"
+
 class ListingCreate(BaseModel):
     title: str = Field(min_length=3, max_length=120)
     description_en: str
@@ -74,15 +84,14 @@ async def get_drafts():
 @router.post("/create")
 async def create_listing(req: ListingCreate):
     try:
-        base64_data = req.image_base64.split(",")[-1]
-        image_bytes = base64.b64decode(base64_data)
+        image_bytes, ext, content_type = decode_image_upload(req.image_base64)
 
-        file_name = f"listings/{uuid.uuid4()}.png"
+        file_name = f"listings/{uuid.uuid4()}.{ext}"
 
         supabase_admin.storage.from_(BUCKET).upload(
             path=file_name,
             file=image_bytes,
-            file_options={"content-type": "image/png"},
+            file_options={"content-type": content_type},
         )
 
         image_url = supabase_admin.storage.from_(BUCKET).get_public_url(file_name)
@@ -152,13 +161,12 @@ async def update_listing(listing_id: str, req: ListingUpdate):
         # Upload a new image only if provided; delete the old one after success.
         new_image_url = None
         if req.image_base64:
-            base64_data = req.image_base64.split(",")[-1]
-            image_bytes = base64.b64decode(base64_data)
-            file_name = f"listings/{uuid.uuid4()}.png"
+            image_bytes, ext, content_type = decode_image_upload(req.image_base64)
+            file_name = f"listings/{uuid.uuid4()}.{ext}"
             supabase_admin.storage.from_(BUCKET).upload(
                 path=file_name,
                 file=image_bytes,
-                file_options={"content-type": "image/png"},
+                file_options={"content-type": content_type},
             )
             new_image_url = supabase_admin.storage.from_(BUCKET).get_public_url(file_name)
             patch["image_url"] = new_image_url
