@@ -172,4 +172,5 @@ export const EN: Record<string, string> = {
   'Stop recording': 'Stop recording',
   'Voice input is not available.': 'Voice input is not available.',
   'Hindi': 'Hindi',
+  'Enter your email address and password. Tap Login to sign in, or Create Account to make a new account.': 'Enter your email address and password. Tap Login to sign in, or Create Account to make a new account.',
 }

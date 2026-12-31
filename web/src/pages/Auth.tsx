@@ -11,8 +11,6 @@ const OTP_LENGTH = 6
 export default function Auth() {
   const navigate = useNavigate()
   const t = useT()
-  const speakHelp = () =>
-    speakText(t('Enter your ten digit mobile number. We will send you an OTP by SMS. Type the OTP and tap verify to sign in.'))
   const [params] = useSearchParams()
   const next = params.get('next') || '/home'
   const { sendOtp, verifyOtp } = useAuth()
@@ -20,6 +18,10 @@ export default function Auth() {
   const initialView = params.get('view') === 'email' ? 'email' : 'phone'
   const initialMode = params.get('mode') === 'register' ? 'register' : 'login'
   const [view, setView] = useState<'phone' | 'email'>(initialView)
+  const speakHelp = () =>
+    view === 'email'
+      ? speakText(t('Enter your email address and password. Tap Login to sign in, or Create Account to make a new account.'))
+      : speakText(t('Enter your ten digit mobile number. We will send you an OTP by SMS. Type the OTP and tap verify to sign in.'))
   const [phone, setPhone] = useState('')
   const [otpSent, setOtpSent] = useState(false)
   const [otp, setOtp] = useState<string[]>(Array(OTP_LENGTH).fill(''))
