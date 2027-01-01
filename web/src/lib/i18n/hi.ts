@@ -1,4 +1,5 @@
 export const HI: Record<string, string> = {
+  'Try again': 'फिर कोशिश करें',
   'AI cleans messy backgrounds into studio shots.': 'AI गंदे बैकग्राउंड को स्टूडियो फोटो में बदलता है।',
   'All Crafts': 'सभी शिल्प',
   'App Language': 'ऐप भाषा',

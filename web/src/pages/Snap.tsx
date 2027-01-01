@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { cleanImage } from '../lib/api'
+import { cleanImage, isTimeout } from '../lib/api'
 import { compressPhoto, setDraft } from '../lib/draft'
 import { useT } from '../lib/i18n'
 import { speakText } from '../lib/language'
@@ -28,10 +28,40 @@ export default function Snap() {
   const [cameraOpen, setCameraOpen] = useState(false)
   const [cameraError, setCameraError] = useState('')
   const [original, setOriginal] = useState('')
+  const [sourcePhoto, setSourcePhoto] = useState('')
   const [cleaned, setCleaned] = useState('')
   const [processing, setProcessing] = useState(false)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
+
+  const runCleanup = async (source: string, originalUrl: string) => {
+    setNote('')
+    setProcessing(true)
+    const fail = (message: string) => {
+      setCleaned(originalUrl)
+      setNote(message)
+    }
+    try {
+      let res
+      try {
+        res = await cleanImage(source)
+      } catch (e) {
+        if (!isTimeout(e)) throw e
+        res = await cleanImage(source) // retry once on timeout, like the phone app
+      }
+      if (!res.cleaned_image) {
+        fail(t('Background cleanup did not return a photo. Using the original photo.'))
+        return
+      }
+      setCleaned(`data:image/png;base64,${res.cleaned_image}`)
+    } catch (e: any) {
+      const reason = String(e?.message || '').trim()
+      const base = t('Background cleanup did not work. Using the original photo.')
+      fail(reason ? `${base} (${reason})` : base)
+    } finally {
+      setProcessing(false)
+    }
+  }
 
   const onPick = async (file: File | null | undefined) => {
     if (!file) return
@@ -46,28 +76,12 @@ export default function Snap() {
     try {
       const dataUrl = await readAsDataUrl(file)
       setOriginal(dataUrl)
-      try {
-        // Shrink large phone photos before upload so cleanup finishes quickly.
+      // Shrink large phone photos before upload so cleanup finishes quickly.
       const small = await compressPhoto(dataUrl, 1024, 0.75)
-      const res = await cleanImage(small)
-        if (res.cleaned_image) {
-          setCleaned(`data:image/png;base64,${res.cleaned_image}`)
-        } else {
-          setCleaned(dataUrl)
-          setNote(t('Background cleanup did not return a photo. Using the original photo.'))
-        }
-      } catch (e: any) {
-        setCleaned(dataUrl)
-        const reason = String(e?.message || '').trim()
-        setNote(
-          reason
-            ? `${t('Background cleanup did not work. Using the original photo.')} (${reason})`
-            : t('Background cleanup did not work. Using the original photo.'),
-        )
-      }
+      setSourcePhoto(small)
+      await runCleanup(small, dataUrl)
     } catch (e: any) {
       setError(e?.message || t('Could not load the photo.'))
-    } finally {
       setProcessing(false)
     }
   }
@@ -226,6 +240,18 @@ export default function Snap() {
 
             {error && <p className="font-label text-label-md text-light-error">{error}</p>}
             {note && !error && <p className="font-label text-label-sm text-light-secondary">{note}</p>}
+            {note && original && sourcePhoto && !processing && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (sourcePhoto && original) void runCleanup(sourcePhoto, original)
+                }}
+                className="self-start min-h-[44px] px-gutter-lg rounded-full bg-light-surface-container-lowest border border-light-primary text-light-primary font-label text-label-md inline-flex items-center gap-gutter-xs"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+                <span>{t('Try again')}</span>
+              </button>
+            )}
           </section>
 
           <section className="grid grid-cols-2 gap-gutter-md">

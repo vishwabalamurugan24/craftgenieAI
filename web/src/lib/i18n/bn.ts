@@ -1,4 +1,5 @@
 export const BN: Record<string, string> = {
+  'Try again': 'আবার চেষ্টা করুন',
   'AI cleans messy backgrounds into studio shots.': 'AI এলোমেলো ব্যাকগ্রাউন্ডকে স্টুডিও ফটোতে পরিণত করে।',
   'All Crafts': 'সব কারুশিল্প',
   'App Language': 'অ্যাপ ভাষা',

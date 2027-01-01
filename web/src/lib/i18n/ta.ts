@@ -1,4 +1,5 @@
 export const TA: Record<string, string> = {
+  'Try again': 'மீண்டும் முயற்சி',
   'AI cleans messy backgrounds into studio shots.': 'AI குழப்பமான பின்னணியை ஸ்டுடியோ புகைப்படமாக மாற்றுகிறது.',
   'All Crafts': 'அனைத்து கைவினைகள்',
   'App Language': 'ஆப் மொழி',

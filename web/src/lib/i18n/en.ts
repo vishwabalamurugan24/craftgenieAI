@@ -1,4 +1,5 @@
 export const EN: Record<string, string> = {
+  'Try again': 'Try again',
   'AI cleans messy backgrounds into studio shots.': 'AI cleans messy backgrounds into studio shots.',
   'All Crafts': 'All Crafts',
   'App Language': 'App Language',

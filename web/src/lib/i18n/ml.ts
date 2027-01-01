@@ -1,4 +1,5 @@
 export const ML: Record<string, string> = {
+  'Try again': 'വീണ്ടും ശ്രമിക്കുക',
   'AI cleans messy backgrounds into studio shots.': 'AI ക്രമരഹിത പശ്ചാത്തലങ്ങൾ സ്റ്റുഡിയോ ഷോട്ടുകളാക്കി മാറ്റുന്നു.',
   'All Crafts': 'എല്ലാ കരകൗശലങ്ങളും',
   'App Language': 'ആപ്പ് ഭാഷ',

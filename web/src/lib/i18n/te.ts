@@ -1,4 +1,5 @@
 export const TE: Record<string, string> = {
+  'Try again': 'మళ్లీ ప్రయత్నించండి',
   'AI cleans messy backgrounds into studio shots.': 'AI అస్తవ్యస్త నేపథ్యాలను స్టూడియో ఫోటోలుగా మారుస్తుంది.',
   'All Crafts': 'అన్ని కళాఖండాలు',
   'App Language': 'యాప్ భాష',

@@ -13,14 +13,24 @@ export class ApiError extends Error {
   }
 }
 
+const TIMEOUT_STATUS = 408
+
+function networkError(init?: RequestInit) {
+  if (init?.signal?.aborted) {
+    return new ApiError('The server took too long to answer.', TIMEOUT_STATUS)
+  }
+  return new ApiError('Could not reach the server. Check your internet connection.', 0)
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response
+  let text: string
   try {
     res = await fetch(`${BACKEND_URL}${path}`, init)
+    text = await res.text()
   } catch {
-    throw new ApiError('Could not reach the server. Check your internet connection.', 0)
+    throw networkError(init)
   }
-  const text = await res.text()
   let body: any = null
   try {
     body = text ? JSON.parse(text) : null
@@ -101,12 +111,25 @@ export function suggestPrice(material_cost: number, hours_worked: number, craft_
   )
 }
 
-export function cleanImage(image_base64: string) {
-  return request<{ cleaned_image: string }>('/api/images/clean', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ image_base64 }),
-  })
+const CLEAN_TIMEOUT_MS = 45000
+
+export async function cleanImage(image_base64: string) {
+  const controller = new AbortController()
+  const timer = window.setTimeout(() => controller.abort(), CLEAN_TIMEOUT_MS)
+  try {
+    return await request<{ cleaned_image?: string }>('/api/images/clean', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_base64 }),
+      signal: controller.signal,
+    })
+  } finally {
+    window.clearTimeout(timer)
+  }
+}
+
+export function isTimeout(e: unknown) {
+  return e instanceof ApiError && e.status === TIMEOUT_STATUS
 }
 
 export function toDescription(file: Blob, filename = 'recording.webm', language = 'auto', craftType = 'other') {
