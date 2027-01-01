@@ -2,6 +2,7 @@ export type DescriptionOption = {
   style: string
   title?: string
   title_local?: string
+  text?: string
   en: string
   hi: string
   tags: string[]
@@ -15,6 +16,7 @@ export type Draft = {
   options?: DescriptionOption[]
   selectedIndex?: number
   cleanedDescription?: string
+  description_local?: string
   price?: number
   title?: string
   title_local?: string

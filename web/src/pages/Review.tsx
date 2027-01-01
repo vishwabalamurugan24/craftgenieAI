@@ -71,6 +71,7 @@ export default function Review() {
       title,
       title_local: chosen.title_local || '',
       cleanedDescription: description,
+      description_local: chosen.text || description,
       selectedIndex,
     })
     navigate('/publish')

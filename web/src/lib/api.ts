@@ -44,6 +44,7 @@ export type Listing = {
   language?: string
   description_en?: string
   description_hi?: string
+  description_local?: string
   price: number
   image_url?: string
   status?: 'active' | 'draft'
@@ -76,6 +77,7 @@ export function updateListing(id: string, payload: {
   language?: string
   description_en?: string
   description_hi?: string
+  description_local?: string
   price?: number
   image_base64?: string
   tags?: string[]
@@ -174,6 +176,7 @@ export function createListing(payload: {
   language?: string
   description_en: string
   description_hi?: string
+  description_local?: string
   price: number
   image_base64: string
   tags?: string[]

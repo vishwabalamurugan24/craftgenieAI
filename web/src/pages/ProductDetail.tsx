@@ -46,7 +46,13 @@ export default function ProductDetail() {
   const title = product?.title || t('Craft Details')
   const price = Number(product?.price) || 0
   const image = product?.image_url || '/mockup/product_detail/image_1.png'
-  const desc = product?.description_en || ''
+  // Show the buyer's language when the listing has it, else English (same as the phone app).
+  const desc =
+    product?.language === lang && product?.description_local
+      ? product.description_local
+      : lang === 'hi' && product?.description_hi
+        ? product.description_hi
+        : product?.description_en || ''
   const artisan = product?.artisan_name || product?.artisan || t('Artisan')
   const location = product?.location || ''
 

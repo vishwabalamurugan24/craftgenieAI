@@ -25,6 +25,7 @@ export default function Publish() {
   const chosen = (draft.options || [])[typeof draft.selectedIndex === 'number' ? draft.selectedIndex : 0]
   const language = draft.language || 'en'
   const titleLocal = chosen?.title_local || (language === 'en' ? title : '')
+  const descriptionLocal = draft.description_local || chosen?.text || description
 
   const publishNow = async () => {
     setError('')
@@ -63,6 +64,7 @@ export default function Publish() {
           language,
           description_en: description,
           description_hi: chosen?.hi || '',
+          description_local: descriptionLocal,
           price,
           image_base64: imageBase64.startsWith('data:') ? imageBase64 : undefined,
           tags: chosen?.tags || [],
@@ -75,6 +77,7 @@ export default function Publish() {
           language,
           description_en: description,
           description_hi: chosen?.hi || '',
+          description_local: descriptionLocal,
           price,
           image_base64: imageBase64,
           tags: chosen?.tags || [],
