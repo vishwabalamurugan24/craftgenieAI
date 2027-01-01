@@ -8,13 +8,19 @@ import sys
 import time
 from pathlib import Path
 
-import onnxruntime as ort
-from rembg import remove
-from rembg.sessions.u2net import U2netSession
-
 
 def _log(message: str) -> None:
     print(f"[bg-worker] {message}", file=sys.stderr, flush=True)
+
+
+_log("module import start")
+import onnxruntime as ort  # noqa: E402
+
+_log("onnxruntime imported")
+from rembg import remove  # noqa: E402
+from rembg.sessions.u2net import U2netSession  # noqa: E402
+
+_log("rembg imported")
 
 
 def main() -> None:

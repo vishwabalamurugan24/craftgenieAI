@@ -26,17 +26,14 @@ def _remove_background(image_bytes: bytes) -> bytes:
             [sys.executable, "-m", "app.services.background_worker"],
             input=image_bytes,
             stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
             cwd=BACKEND_DIR,
             timeout=30,
             check=False,
         )
-    except subprocess.TimeoutExpired as e:
-        detail = (e.stderr or b"").decode("utf-8", "ignore").strip()[-500:]
-        raise RuntimeError(f"Background removal timed out. {detail}")
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("Background removal timed out.")
     if proc.returncode != 0 or not proc.stdout:
-        detail = proc.stderr.decode("utf-8", "ignore").strip()[-500:]
-        raise RuntimeError(f"Background removal failed. {detail}")
+        raise RuntimeError(f"Background removal failed (exit code {proc.returncode}).")
     return proc.stdout
 
 
