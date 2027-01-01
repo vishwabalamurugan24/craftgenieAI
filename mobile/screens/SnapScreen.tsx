@@ -50,8 +50,8 @@ const COLORS = {
 
 type BackgroundMode = 'studio' | 'transparent' | 'ai';
 
-// Keep 'studio' until the Pixazo wallet has balance. Then change to 'ai'.
-const DEFAULT_BACKGROUND: BackgroundMode = 'studio';
+// AI Background is the default. If it fails, the screen quietly falls back to studio.
+const DEFAULT_BACKGROUND: BackgroundMode = 'ai';
 
 export default function SnapScreen({ navigation, route }: any) {
   const isPreview = route?.params?.preview === true;

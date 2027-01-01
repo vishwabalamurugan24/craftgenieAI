@@ -17,8 +17,8 @@ function readAsDataUrl(file: File): Promise<string> {
 
 type BackgroundMode = 'studio' | 'transparent' | 'ai'
 
-// Studio stays the default. Change to 'ai' to make AI Background the default.
-const DEFAULT_BACKGROUND: BackgroundMode = 'studio'
+// AI Background is the default. If it fails, the page quietly falls back to studio.
+const DEFAULT_BACKGROUND: BackgroundMode = 'ai'
 
 export default function Snap() {
   const navigate = useNavigate()
