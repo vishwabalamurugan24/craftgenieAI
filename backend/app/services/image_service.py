@@ -1,39 +1,39 @@
 import asyncio
 import base64
 import io
-import threading
+import subprocess
+import sys
+from pathlib import Path
 
-import onnxruntime as ort
 from PIL import Image
-from rembg import remove
-from rembg.sessions.u2net import U2netSession
 
 from app.services.background_service import make_ai_background
 
 # Plain light studio backdrop (soft warm off-white).
 STUDIO_BACKGROUND = (245, 243, 239)
 
-_session = None
-_session_lock = threading.Lock()
-
-
-def _get_session() -> U2netSession:
-    """Load the background model once with a small, fixed memory footprint."""
-    global _session
-    if _session is None:
-        opts = ort.SessionOptions()
-        # The server has a 1 GB memory limit. Without these two settings ONNX
-        # Runtime keeps a large CPU memory pool and the first cleanup request
-        # can push the app over the limit and make Railway restart it.
-        opts.enable_cpu_mem_arena = False
-        opts.enable_mem_pattern = False
-        _session = U2netSession("u2net", opts)
-    return _session
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 def _remove_background(image_bytes: bytes) -> bytes:
-    with _session_lock:
-        return remove(image_bytes, session=_get_session())
+    """Remove the background in a short worker process.
+
+    The worker exits after each photo, so its ONNX model memory is released
+    and never adds up with the web app's memory under the 1 GB server limit.
+    """
+    proc = subprocess.run(
+        [sys.executable, "-m", "app.services.background_worker"],
+        input=image_bytes,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        cwd=BACKEND_DIR,
+        timeout=60,
+        check=False,
+    )
+    if proc.returncode != 0 or not proc.stdout:
+        detail = proc.stderr.decode("utf-8", "ignore").strip()[-300:]
+        raise RuntimeError(f"Background removal failed. {detail}")
+    return proc.stdout
 
 
 def _on_studio_background(cleaned_bytes: bytes) -> bytes:
@@ -60,8 +60,7 @@ async def clean_image_base64(image_base64: str, mode: str = "studio") -> str:
     # 2. Decode the base64 from the phone to raw bytes
     image_bytes = base64.b64decode(raw)
 
-    # 3. Remove the background with the local model. `remove` is CPU heavy,
-    #    so run it in a worker thread and keep the event loop free.
+    # 3. Remove the background with the local model in a worker process.
     cleaned_bytes = await asyncio.to_thread(_remove_background, image_bytes)
 
     # 4. Add the chosen background.
