@@ -111,7 +111,7 @@ export function suggestPrice(material_cost: number, hours_worked: number, craft_
   )
 }
 
-const CLEAN_TIMEOUT_MS = 45000
+const CLEAN_TIMEOUT_MS = 65000
 
 export async function cleanImage(
   image_base64: string,

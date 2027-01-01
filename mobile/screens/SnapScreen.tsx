@@ -168,7 +168,7 @@ export default function SnapScreen({ navigation, route }: any) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ image_base64: data, background: mode }),
         },
-        mode === 'ai' ? 55000 : 45000,
+        mode === 'ai' ? 80000 : 65000,
       );
       const result = await res.json();
       if (!res.ok || !result?.cleaned_image) throw new Error(result?.detail || t.errCleanImage);

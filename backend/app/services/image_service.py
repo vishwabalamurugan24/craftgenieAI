@@ -27,7 +27,7 @@ def _remove_background(image_bytes: bytes) -> bytes:
             input=image_bytes,
             stdout=subprocess.PIPE,
             cwd=BACKEND_DIR,
-            timeout=30,
+            timeout=60,
             check=False,
         )
     except subprocess.TimeoutExpired:

@@ -75,7 +75,7 @@ export default function Snap() {
     try {
       let res
       try {
-        res = await cleanImage(source, mode, mode === 'ai' ? 55000 : undefined)
+        res = await cleanImage(source, mode, mode === 'ai' ? 80000 : undefined)
       } catch (e) {
         if (mode === 'ai' || !isTimeout(e)) throw e
         res = await cleanImage(source, mode) // retry once on timeout, like the phone app
