@@ -21,9 +21,9 @@ FALLBACK_SCENE = (
 SCENE_PROMPT = (
     "You are a product photographer for Indian handmade crafts. "
     "Look at this craft object. Write a short English background scene "
-    "that suits this craft, so the object can be placed in the center. "
-    "Use soft natural light and simple details. No people, no hands, no text. "
-    "Reply with only the scene, under 30 words."
+    "that suits this craft and matches its colors and mood. "
+    "Keep the same light direction as the object. Use simple details. "
+    "No people, no hands, no text. Reply with only the scene, under 30 words."
 )
 
 
@@ -86,17 +86,26 @@ async def _cloudflare_background(prompt: str) -> bytes:
 
 
 def _composite(cutout_png: bytes, background_bytes: bytes) -> bytes:
-    """Place the craft cutout in the center of the generated background."""
+    """Place the cutout on a generated background with the photo's own size.
+
+    The cutout keeps its exact size and position, so the craft stays as sharp
+    as the taken photo. The square generated background is scaled and center
+    cropped to the photo's shape.
+    """
     cutout = Image.open(io.BytesIO(cutout_png)).convert("RGBA")
-    canvas = Image.open(io.BytesIO(background_bytes)).convert("RGBA")
-    scale = min(
-        canvas.width * 0.82 / cutout.width,
-        canvas.height * 0.82 / cutout.height,
+    background = Image.open(io.BytesIO(background_bytes)).convert("RGB")
+    scale = max(cutout.width / background.width, cutout.height / background.height)
+    size = (
+        max(cutout.width, round(background.width * scale)),
+        max(cutout.height, round(background.height * scale)),
     )
-    size = (max(1, round(cutout.width * scale)), max(1, round(cutout.height * scale)))
-    cutout = cutout.resize(size, Image.LANCZOS)
-    pos = ((canvas.width - size[0]) // 2, (canvas.height - size[1]) // 2)
-    canvas.alpha_composite(cutout, pos)
+    background = background.resize(size, Image.LANCZOS)
+    left = (background.width - cutout.width) // 2
+    top = (background.height - cutout.height) // 2
+    canvas = background.crop(
+        (left, top, left + cutout.width, top + cutout.height)
+    ).convert("RGBA")
+    canvas.alpha_composite(cutout)
     out = io.BytesIO()
     canvas.convert("RGB").save(out, format="PNG")
     return out.getvalue()

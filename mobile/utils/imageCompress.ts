@@ -2,9 +2,9 @@
 import { Image } from 'react-native';
 import * as ImageManipulator from 'expo-image-manipulator';
 
-const MAX_PHOTO_SIDE = 1024;
-const PHOTO_QUALITY = 0.65;
-const CLEANED_QUALITY = 0.75;
+const MAX_PHOTO_SIDE = 1280;
+const PHOTO_QUALITY = 0.9;
+const CLEANED_QUALITY = 0.9;
 
 function getImageSize(uri: string): Promise<{ width: number; height: number } | null> {
   return new Promise((resolve) => {

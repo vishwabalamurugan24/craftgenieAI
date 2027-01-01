@@ -130,7 +130,7 @@ export default function SnapScreen({ navigation, route }: any) {
     stopMinionSpeech();
     try {
       if (cameraRef.current) {
-        const newPhoto = await cameraRef.current.takePictureAsync({ quality: 0.6, base64: true });
+        const newPhoto = await cameraRef.current.takePictureAsync({ quality: 0.9, base64: true });
         if (!newPhoto?.uri && !newPhoto?.base64) {
           Alert.alert(t.alertError, t.errPhotoRead);
           setIsAiListening(true);
@@ -252,7 +252,7 @@ export default function SnapScreen({ navigation, route }: any) {
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
-        quality: 0.5,
+        quality: 0.9,
         base64: true,
       });
       if (result.canceled || !result.assets?.length) return;

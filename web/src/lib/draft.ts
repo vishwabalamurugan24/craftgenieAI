@@ -25,7 +25,7 @@ export type Draft = {
 const KEY = 'craftgenie_draft_v1'
 
 // Compress a data-URL photo to a smaller JPEG so it fits in sessionStorage.
-export async function compressPhoto(dataUrl: string, maxDim = 1024, quality = 0.72): Promise<string> {
+export async function compressPhoto(dataUrl: string, maxDim = 1280, quality = 0.9): Promise<string> {
   if (!dataUrl || !dataUrl.startsWith('data:image/')) return dataUrl
   return new Promise((resolve) => {
     const img = new Image()
