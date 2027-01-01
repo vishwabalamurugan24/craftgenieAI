@@ -1,35 +1,27 @@
 """One-shot background removal worker.
 
 Runs in a separate process so its model memory is freed after each photo.
+Uses the u2net ONNX model directly with no heavy rembg imports.
 """
 
+import io
 import os
 import sys
-import time
 from pathlib import Path
 
+import numpy as np
+import onnxruntime as ort
+from PIL import Image, ImageOps
 
-def _log(message: str) -> None:
-    print(f"[bg-worker] {message}", file=sys.stderr, flush=True)
-
-
-_log("module import start")
-import onnxruntime as ort  # noqa: E402
-
-_log("onnxruntime imported")
-from rembg import remove  # noqa: E402
-from rembg.sessions.u2net import U2netSession  # noqa: E402
-
-_log("rembg imported")
+MEAN = (0.485, 0.456, 0.406)
+STD = (0.229, 0.224, 0.225)
 
 
 def main() -> None:
-    start = time.time()
     model_dir = Path(os.environ.get("U2NET_HOME", "~/.u2net")).expanduser()
-    model_file = model_dir / "u2net.onnx"
-    _log(f"start; model={model_file} exists={model_file.exists()}")
-    image_bytes = sys.stdin.buffer.read()
-    _log(f"read {len(image_bytes)} bytes at {time.time() - start:.1f}s")
+    model_path = model_dir / "u2net.onnx"
+    if not model_path.exists():
+        raise RuntimeError(f"Background model not found at {model_path}")
 
     opts = ort.SessionOptions()
     # Keep the ONNX Runtime memory pool off and limit threads so the worker
@@ -39,12 +31,33 @@ def main() -> None:
     opts.intra_op_num_threads = 2
     opts.inter_op_num_threads = 1
     opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-    session = U2netSession("u2net", opts)
-    _log(f"session ready at {time.time() - start:.1f}s")
+    session = ort.InferenceSession(
+        str(model_path), sess_options=opts, providers=["CPUExecutionProvider"]
+    )
 
-    result = remove(image_bytes, session=session)
-    _log(f"removed at {time.time() - start:.1f}s; output {len(result)} bytes")
-    sys.stdout.buffer.write(result)
+    image_bytes = sys.stdin.buffer.read()
+    img = ImageOps.exif_transpose(Image.open(io.BytesIO(image_bytes))).convert("RGB")
+
+    # Same u2net input preparation as rembg.
+    small = img.resize((320, 320), Image.Resampling.LANCZOS)
+    ary = np.array(small) / max(float(np.max(np.array(small))), 1e-6)
+    tmp = np.zeros((320, 320, 3))
+    for channel in range(3):
+        tmp[:, :, channel] = (ary[:, :, channel] - MEAN[channel]) / STD[channel]
+    tensor = np.expand_dims(tmp.transpose((2, 0, 1)), 0).astype(np.float32)
+
+    pred = session.run(None, {session.get_inputs()[0].name: tensor})[0][:, 0, :, :]
+    low, high = np.min(pred), np.max(pred)
+    pred = (pred - low) / (high - low)
+    pred = np.squeeze(pred)
+    mask = Image.fromarray((np.clip(pred, 0, 1) * 255).astype("uint8"), mode="L")
+    mask = mask.resize(img.size, Image.Resampling.LANCZOS)
+
+    empty = Image.new("RGBA", img.size, 0)
+    cutout = Image.composite(img, empty, mask)
+    out = io.BytesIO()
+    cutout.save(out, "PNG")
+    sys.stdout.buffer.write(out.getvalue())
     sys.stdout.buffer.flush()
 
 
