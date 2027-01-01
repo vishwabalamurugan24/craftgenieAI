@@ -1,4 +1,9 @@
 export const HI: Record<string, string> = {
+  'Could not make the studio background.': 'स्टूडियो बैकग्राउंड नहीं बन सका।',
+  'Could not make the AI background.': 'AI बैकग्राउंड नहीं बन सका।',
+  'Background': 'बैकग्राउंड',
+  'AI Background': 'AI बैकग्राउंड',
+  'Studio': 'स्टूडियो',
   'Could not make the transparent photo.': 'पारदर्शी फोटो नहीं बन सकी।',
   'Place your craft in the center with good light': 'अपने शिल्प को अच्छी रोशनी में बीच में रखें',
   'Take Product Photo': 'उत्पाद की फोटो लें',

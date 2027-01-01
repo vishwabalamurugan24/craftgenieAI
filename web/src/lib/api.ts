@@ -113,14 +113,18 @@ export function suggestPrice(material_cost: number, hours_worked: number, craft_
 
 const CLEAN_TIMEOUT_MS = 45000
 
-export async function cleanImage(image_base64: string, transparent = false) {
+export async function cleanImage(
+  image_base64: string,
+  background: 'studio' | 'transparent' | 'ai' = 'studio',
+  timeoutMs = CLEAN_TIMEOUT_MS,
+) {
   const controller = new AbortController()
-  const timer = window.setTimeout(() => controller.abort(), CLEAN_TIMEOUT_MS)
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs)
   try {
     return await request<{ cleaned_image?: string }>('/api/images/clean', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image_base64, transparent }),
+      body: JSON.stringify({ image_base64, background }),
       signal: controller.signal,
     })
   } finally {

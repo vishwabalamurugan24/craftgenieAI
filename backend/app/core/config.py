@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     replicate_api_token: str = ""
     # Sarvam AI (optional). When set, TTS uses Sarvam's human-like voice.
     sarvam_api_key: str = ""
+    # Cloudflare Workers AI (optional). When set, Snap can generate craft backgrounds.
+    cloudflare_account_id: str = ""
+    cloudflare_api_token: str = ""
     environment: str = "development"
     # Comma-separated list. Use "*" only for local testing.
     cors_origins_raw: str = "*"

@@ -48,6 +48,11 @@ const COLORS = {
   outlineVariant: '#BEC9C8',
 };
 
+type BackgroundMode = 'studio' | 'transparent' | 'ai';
+
+// Keep 'studio' until the Pixazo wallet has balance. Then change to 'ai'.
+const DEFAULT_BACKGROUND: BackgroundMode = 'studio';
+
 export default function SnapScreen({ navigation, route }: any) {
   const isPreview = route?.params?.preview === true;
   const language = getAppLanguage() || 'en';
@@ -57,7 +62,8 @@ export default function SnapScreen({ navigation, route }: any) {
   const [photo, setPhoto] = useState<string | null>(null);
   const [studioUri, setStudioUri] = useState<string | null>(null);
   const [transparentUri, setTransparentUri] = useState<string | null>(null);
-  const [showTransparent, setShowTransparent] = useState(false);
+  const [aiUri, setAiUri] = useState<string | null>(null);
+  const [activeBackground, setActiveBackground] = useState<BackgroundMode>('studio');
   const [isProcessing, setIsProcessing] = useState(false);
   const [cleanError, setCleanError] = useState<string | null>(null);
   const [aiAdvice, setAiAdvice] = useState<string>('');
@@ -66,7 +72,8 @@ export default function SnapScreen({ navigation, route }: any) {
   const cameraRef = useRef<any>(null);
   const photoBase64Ref = useRef<string | null>(null);
   const isCapturingRef = useRef(false);
-  const cleanedUri = showTransparent ? transparentUri : studioUri;
+  const cleanedUri =
+    activeBackground === 'transparent' ? transparentUri : activeBackground === 'ai' ? aiUri : studioUri;
 
   useEffect(() => {
     AsyncStorage.getItem('craftgenie:aiTips').then((value) => {
@@ -132,7 +139,8 @@ export default function SnapScreen({ navigation, route }: any) {
         setPhoto(newPhoto.uri);
         setStudioUri(null);
         setTransparentUri(null);
-        setShowTransparent(false);
+        setAiUri(null);
+        setActiveBackground('studio');
         // Shrink the photo before upload so weak networks can send it.
         const uploadBase64 = await compressPhotoBase64(newPhoto.uri, newPhoto.base64 || '');
         if (!uploadBase64) {
@@ -141,8 +149,8 @@ export default function SnapScreen({ navigation, route }: any) {
           return;
         }
         photoBase64Ref.current = uploadBase64;
-        // Auto-clean
-        processPhoto(uploadBase64);
+        // Auto-clean with the default background.
+        processPhoto(uploadBase64, DEFAULT_BACKGROUND, true);
       }
     } catch (err) {
       console.log('Capture failed', err);
@@ -151,22 +159,16 @@ export default function SnapScreen({ navigation, route }: any) {
     }
   };
 
-  const processPhoto = async (base64Data?: string, transparent = false) => {
-    const data = base64Data || photoBase64Ref.current;
-    if (!data) {
-      Alert.alert(t.alertError, t.errNoPhoto);
-      return;
-    }
-    setCleanError(null);
+  const fetchCleanedUri = async (data: string, mode: BackgroundMode) => {
     const runOnce = async () => {
       const res = await fetchWithTimeout(
         `${BACKEND_URL}/api/images/clean`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image_base64: data, transparent }),
+          body: JSON.stringify({ image_base64: data, background: mode }),
         },
-        45000,
+        mode === 'ai' ? 55000 : 45000,
       );
       const result = await res.json();
       if (!res.ok || !result?.cleaned_image) throw new Error(result?.detail || t.errCleanImage);
@@ -175,28 +177,50 @@ export default function SnapScreen({ navigation, route }: any) {
       return compressDataUrl(rawDataUrl);
     };
     try {
+      return await runOnce();
+    } catch (err: any) {
+      if (mode === 'ai' || !isTimeout(err)) throw err;
+      return await runOnce(); // retry once on timeout
+    }
+  };
+
+  const errorMessage = (error: any) =>
+    error instanceof NetError ? netErrorMessage(t, error) : error?.message || t.netErrBackend;
+
+  const processPhoto = async (base64Data?: string, mode: BackgroundMode = 'studio', initial = false) => {
+    const data = base64Data || photoBase64Ref.current;
+    if (!data) {
+      Alert.alert(t.alertError, t.errNoPhoto);
+      return;
+    }
+    setCleanError(null);
+    try {
       setIsProcessing(true);
-      let uri: string;
-      try {
-        uri = await runOnce();
-      } catch (err: any) {
-        if (!isTimeout(err)) throw err;
-        uri = await runOnce(); // retry once on timeout
-      }
-      if (transparent) {
-        setTransparentUri(uri);
-        setShowTransparent(true);
-      } else {
-        setStudioUri(uri);
-        setShowTransparent(false);
-      }
+      const uri = await fetchCleanedUri(data, mode);
+      if (mode === 'studio') setStudioUri(uri);
+      else if (mode === 'transparent') setTransparentUri(uri);
+      else setAiUri(uri);
+      setActiveBackground(mode);
     } catch (error: any) {
-      const message = error instanceof NetError ? netErrorMessage(t, error) : error?.message || t.netErrBackend;
-      if (transparent) {
-        Alert.alert(t.netErrTitle, message);
-      } else {
+      const message = errorMessage(error);
+      if (initial && mode === DEFAULT_BACKGROUND && mode === 'ai') {
+        // Default AI failed: quietly use the studio background.
+        try {
+          setIsProcessing(true);
+          const uri = await fetchCleanedUri(data, 'studio');
+          setStudioUri(uri);
+          setActiveBackground('studio');
+        } catch (fallbackError: any) {
+          const fallbackMessage = errorMessage(fallbackError);
+          setStudioUri(null);
+          setCleanError(fallbackMessage);
+          Alert.alert(t.netErrTitle, fallbackMessage);
+        }
+      } else if (initial) {
         setStudioUri(null);
         setCleanError(message);
+        Alert.alert(t.netErrTitle, message);
+      } else {
         Alert.alert(t.netErrTitle, message);
       }
     } finally {
@@ -204,15 +228,14 @@ export default function SnapScreen({ navigation, route }: any) {
     }
   };
 
-  const toggleTransparent = () => {
-    if (isProcessing || !studioUri) return;
-    if (showTransparent) {
-      setShowTransparent(false);
-    } else if (transparentUri) {
-      setShowTransparent(true);
-    } else {
-      processPhoto(undefined, true);
+  const selectBackground = (mode: BackgroundMode) => {
+    if (isProcessing || activeBackground === mode || !cleanedUri) return;
+    const cached = mode === 'studio' ? studioUri : mode === 'transparent' ? transparentUri : aiUri;
+    if (cached) {
+      setActiveBackground(mode);
+      return;
     }
+    processPhoto(undefined, mode);
   };
 
   const pickFromGallery = async () => {
@@ -251,8 +274,9 @@ export default function SnapScreen({ navigation, route }: any) {
       setPhoto(asset.uri);
       setStudioUri(null);
       setTransparentUri(null);
-      setShowTransparent(false);
-      processPhoto(uploadBase64);
+      setAiUri(null);
+      setActiveBackground('studio');
+      processPhoto(uploadBase64, DEFAULT_BACKGROUND, true);
     } catch (err) {
       console.log('Gallery pick failed', err);
       Alert.alert(t.alertGallery, t.galleryErr);
@@ -265,7 +289,8 @@ export default function SnapScreen({ navigation, route }: any) {
     setPhoto(null);
     setStudioUri(null);
     setTransparentUri(null);
-    setShowTransparent(false);
+    setAiUri(null);
+    setActiveBackground('studio');
     setCleanError(null);
     setIsProcessing(false);
     setIsAiListening(true);
@@ -406,27 +431,32 @@ export default function SnapScreen({ navigation, route }: any) {
               ) : (
                 <Image
                   source={{ uri: cleanedUri || CLEANED_IMAGE }}
-                  style={[styles.cleanedImage, showTransparent && styles.cleanedImageTransparent]}
+                  style={[styles.cleanedImage, activeBackground === 'transparent' && styles.cleanedImageTransparent]}
                   resizeMode="contain"
                 />
               )}
-              {studioUri && !isProcessing && !cleanError && (
-                <TouchableOpacity
-                  style={[styles.transparentToggle, showTransparent && styles.transparentToggleOn]}
-                  onPress={toggleTransparent}
-                  activeOpacity={0.85}
-                  accessibilityRole="switch"
-                  accessibilityState={{ checked: showTransparent }}
-                >
-                  <MaterialIcons
-                    name={showTransparent ? 'check-box' : 'check-box-outline-blank'}
-                    size={20}
-                    color={showTransparent ? COLORS.onPrimary : COLORS.primary}
-                  />
-                  <Text style={[styles.transparentToggleText, showTransparent && styles.transparentToggleTextOn]}>
-                    {t.transparentToggle}
-                  </Text>
-                </TouchableOpacity>
+              {(studioUri || transparentUri || aiUri) && !isProcessing && !cleanError && (
+                <View style={styles.bgOptionsRow}>
+                  {([
+                    { mode: 'studio' as BackgroundMode, label: t.bgStudio },
+                    { mode: 'ai' as BackgroundMode, label: t.bgAi },
+                    { mode: 'transparent' as BackgroundMode, label: t.transparentToggle },
+                  ]).map((opt) => {
+                    const active = activeBackground === opt.mode;
+                    return (
+                      <TouchableOpacity
+                        key={opt.mode}
+                        style={[styles.bgOption, active && styles.bgOptionActive]}
+                        onPress={() => selectBackground(opt.mode)}
+                        activeOpacity={0.85}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                      >
+                        <Text style={[styles.bgOptionText, active && styles.bgOptionTextOn]}>{opt.label}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
               )}
             </View>
 
@@ -502,10 +532,11 @@ const styles = StyleSheet.create({
   cleanedLabel: { fontSize: 14, fontWeight: '700', color: COLORS.primary },
   cleanedImage: { width: '100%', height: 224, borderRadius: 8, backgroundColor: COLORS.surfaceContainerLowest },
   cleanedImageTransparent: { backgroundColor: COLORS.surfaceContainerHighest },
-  transparentToggle: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: 40, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5, borderColor: COLORS.primary, backgroundColor: COLORS.surfaceContainerLowest },
-  transparentToggleOn: { backgroundColor: COLORS.primary },
-  transparentToggleText: { fontSize: 14, fontWeight: '700', color: COLORS.primary },
-  transparentToggleTextOn: { color: COLORS.onPrimary },
+  bgOptionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  bgOption: { minHeight: 38, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5, borderColor: COLORS.primary, backgroundColor: COLORS.surfaceContainerLowest, justifyContent: 'center' },
+  bgOptionActive: { backgroundColor: COLORS.primary },
+  bgOptionText: { fontSize: 13, fontWeight: '700', color: COLORS.primary },
+  bgOptionTextOn: { color: COLORS.onPrimary },
   processingBox: { height: 224, alignItems: 'center', justifyContent: 'center' },
   originalCard: { backgroundColor: COLORS.surfaceContainerLow, borderWidth: 1, borderColor: COLORS.outlineVariant, borderRadius: 12, padding: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
   originalThumb: { width: 80, height: 64, borderRadius: 8, backgroundColor: COLORS.surfaceContainer },

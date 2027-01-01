@@ -15,6 +15,11 @@ function readAsDataUrl(file: File): Promise<string> {
   })
 }
 
+type BackgroundMode = 'studio' | 'transparent' | 'ai'
+
+// Studio stays the default. Change to 'ai' to make AI Background the default.
+const DEFAULT_BACKGROUND: BackgroundMode = 'studio'
+
 export default function Snap() {
   const navigate = useNavigate()
   const t = useT()
@@ -32,75 +37,82 @@ export default function Snap() {
   const [cleaned, setCleaned] = useState('')
   const [studioPhoto, setStudioPhoto] = useState('')
   const [transparentPhoto, setTransparentPhoto] = useState('')
-  const [showTransparent, setShowTransparent] = useState(false)
+  const [aiPhoto, setAiPhoto] = useState('')
+  const [background, setBackground] = useState<BackgroundMode>('studio')
   const [processing, setProcessing] = useState(false)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
 
-  const runCleanup = async (source: string, originalUrl: string, transparent = false) => {
+  const runCleanup = async (
+    source: string,
+    originalUrl: string,
+    mode: BackgroundMode = 'studio',
+    initial = false,
+  ): Promise<boolean> => {
     setError('')
     setNote('')
     setProcessing(true)
+    const label = (missing = false) =>
+      mode === 'ai'
+        ? t('Could not make the AI background.')
+        : mode === 'transparent'
+          ? t('Could not make the transparent photo.')
+          : initial
+            ? t(
+                missing
+                  ? 'Background cleanup did not return a photo. Using the original photo.'
+                  : 'Background cleanup did not work. Using the original photo.',
+              )
+            : t('Could not make the studio background.')
+    const fail = (message: string) => {
+      if (initial) {
+        setCleaned(originalUrl)
+        setNote(message)
+      } else {
+        setError(message)
+      }
+    }
     try {
       let res
       try {
-        res = await cleanImage(source, transparent)
+        res = await cleanImage(source, mode, mode === 'ai' ? 55000 : undefined)
       } catch (e) {
-        if (!isTimeout(e)) throw e
-        res = await cleanImage(source, transparent) // retry once on timeout, like the phone app
+        if (mode === 'ai' || !isTimeout(e)) throw e
+        res = await cleanImage(source, mode) // retry once on timeout, like the phone app
       }
       if (!res.cleaned_image) {
-        setShowTransparent(false)
-        if (transparent && studioPhoto) {
-          setError(t('Could not make the transparent photo.'))
-        } else {
-          setCleaned(originalUrl)
-          setNote(t('Background cleanup did not return a photo. Using the original photo.'))
-        }
-        return
+        fail(label(true))
+        return false
       }
       const url = `data:image/png;base64,${res.cleaned_image}`
-      if (transparent) {
-        setTransparentPhoto(url)
-        setShowTransparent(true)
-      } else {
-        setStudioPhoto(url)
-        setShowTransparent(false)
-      }
+      if (mode === 'studio') setStudioPhoto(url)
+      else if (mode === 'transparent') setTransparentPhoto(url)
+      else setAiPhoto(url)
+      setBackground(mode)
       setCleaned(url)
+      return true
     } catch (e: any) {
       const reason = String(e?.message || '').trim()
-      setShowTransparent(false)
-      if (transparent && studioPhoto) {
-        setCleaned(studioPhoto)
-        const base = t('Could not make the transparent photo.')
-        setError(reason ? `${base} (${reason})` : base)
-      } else {
-        setCleaned(originalUrl)
-        const base = t('Background cleanup did not work. Using the original photo.')
-        setNote(reason ? `${base} (${reason})` : base)
-      }
+      const base = label()
+      fail(reason ? `${base} (${reason})` : base)
+      return false
     } finally {
       setProcessing(false)
     }
   }
 
-  const toggleTransparent = () => {
-    if (processing || !studioPhoto) return
-    if (showTransparent) {
-      setShowTransparent(false)
-      setCleaned(studioPhoto)
-      setNote('')
-      setError('')
+  const selectBackground = (mode: BackgroundMode) => {
+    if (processing || background === mode) return
+    if (!studioPhoto && !transparentPhoto && !aiPhoto) return
+    setError('')
+    setNote('')
+    const cached = mode === 'studio' ? studioPhoto : mode === 'transparent' ? transparentPhoto : aiPhoto
+    if (cached) {
+      setBackground(mode)
+      setCleaned(cached)
       return
     }
-    if (transparentPhoto) {
-      setShowTransparent(true)
-      setCleaned(transparentPhoto)
-      setError('')
-      return
-    }
-    if (sourcePhoto && original) void runCleanup(sourcePhoto, original, true)
+    if (sourcePhoto && original) void runCleanup(sourcePhoto, original, mode)
   }
 
   const onPick = async (file: File | null | undefined) => {
@@ -115,14 +127,20 @@ export default function Snap() {
     setCleaned('')
     setStudioPhoto('')
     setTransparentPhoto('')
-    setShowTransparent(false)
+    setAiPhoto('')
+    setBackground('studio')
     try {
       const dataUrl = await readAsDataUrl(file)
       setOriginal(dataUrl)
       // Shrink large phone photos before upload so cleanup finishes quickly.
       const small = await compressPhoto(dataUrl, 1024, 0.75)
       setSourcePhoto(small)
-      await runCleanup(small, dataUrl)
+      if (DEFAULT_BACKGROUND === 'ai') {
+        const ok = await runCleanup(small, dataUrl, 'ai')
+        if (!ok) await runCleanup(small, dataUrl, 'studio', true) // quiet fallback
+      } else {
+        await runCleanup(small, dataUrl, DEFAULT_BACKGROUND, true)
+      }
     } catch (e: any) {
       setError(e?.message || t('Could not load the photo.'))
       setProcessing(false)
@@ -261,7 +279,7 @@ export default function Snap() {
                 </div>
               </div>
               <div className="flex flex-col gap-gutter-xs">
-                <div className={`relative rounded-lg overflow-hidden h-40 flex items-center justify-center ${showTransparent ? 'bg-light-surface-container-highest' : 'bg-light-surface-container-low'} ${cleaned ? 'border-2 border-light-primary shadow-sm' : 'border border-dashed border-light-outline-variant'}`}>
+                <div className={`relative rounded-lg overflow-hidden h-40 flex items-center justify-center ${background === 'transparent' ? 'bg-light-surface-container-highest' : 'bg-light-surface-container-low'} ${cleaned ? 'border-2 border-light-primary shadow-sm' : 'border border-dashed border-light-outline-variant'}`}>
                   {cleaned && !processing ? (
                     <img src={cleaned} alt="AI cleaned studio photo" className="w-full h-full object-cover" />
                   ) : (
@@ -274,25 +292,35 @@ export default function Snap() {
               </div>
             </div>
 
+            {(studioPhoto || transparentPhoto || aiPhoto) && !note && (
+              <div className="flex flex-wrap gap-gutter-xs" role="group" aria-label={t('Background')}>
+                {(['studio', 'ai', 'transparent'] as BackgroundMode[]).map((mode) => {
+                  const label = mode === 'studio' ? t('Studio') : mode === 'ai' ? t('AI Background') : t('Transparent')
+                  const active = background === mode
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => selectBackground(mode)}
+                      disabled={processing}
+                      aria-pressed={active}
+                      className={`min-h-[36px] px-gutter-md rounded-full font-label text-label-sm inline-flex items-center gap-gutter-xs disabled:opacity-50 ${active ? 'bg-light-primary text-light-on-primary border border-light-primary' : 'bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant'}`}
+                    >
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        {mode === 'ai' ? 'auto_awesome' : mode === 'transparent' ? 'check_box' : 'photo_camera'}
+                      </span>
+                      <span>{label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
             <div className="flex items-center justify-between gap-gutter-sm bg-success-container/50 border border-success/20 rounded-lg p-gutter-md">
               <div className="flex items-center gap-gutter-sm">
                 <span className="material-symbols-outlined text-success text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">auto_fix_high</span>
                 <span className="font-label text-label-md text-light-on-surface">{statusText}</span>
               </div>
-              {studioPhoto && !note && (
-                <button
-                  type="button"
-                  onClick={toggleTransparent}
-                  disabled={processing}
-                  aria-pressed={showTransparent}
-                  className={`min-h-[36px] px-gutter-md rounded-full font-label text-label-sm inline-flex items-center gap-gutter-xs shrink-0 disabled:opacity-50 ${showTransparent ? 'bg-light-primary text-light-on-primary border border-light-primary' : 'bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant'}`}
-                >
-                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    {showTransparent ? 'check_box' : 'check_box_outline_blank'}
-                  </span>
-                  <span>{t('Transparent')}</span>
-                </button>
-              )}
             </div>
 
             {error && <p className="font-label text-label-md text-light-error">{error}</p>}

@@ -82,15 +82,23 @@ def test_clean_image_returns_cleaned_base64(client, monkeypatch):
     resp = client.post("/api/images/clean", json={"image_base64": "b3JpZw=="})
     assert resp.status_code == 200
     assert resp.json() == {"cleaned_image": "Y2xlYW5lZA=="}
-    assert calls == [(("b3JpZw==",), {"transparent": False})]
+    assert calls == [(("b3JpZw==",), {"mode": "studio"})]
 
 
-def test_clean_image_passes_transparent_flag(client, monkeypatch):
+def test_clean_image_passes_background_mode(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(images, "clean_image_base64", fake_async("Y2xlYW5lZA==", calls=calls))
+    resp = client.post("/api/images/clean", json={"image_base64": "b3JpZw==", "background": "ai"})
+    assert resp.status_code == 200
+    assert calls == [(("b3JpZw==",), {"mode": "ai"})]
+
+
+def test_clean_image_legacy_transparent_flag(client, monkeypatch):
     calls = []
     monkeypatch.setattr(images, "clean_image_base64", fake_async("Y2xlYW5lZA==", calls=calls))
     resp = client.post("/api/images/clean", json={"image_base64": "b3JpZw==", "transparent": True})
     assert resp.status_code == 200
-    assert calls == [(("b3JpZw==",), {"transparent": True})]
+    assert calls == [(("b3JpZw==",), {"mode": "transparent"})]
 
 
 def test_clean_image_reports_failure(client, monkeypatch):
@@ -103,7 +111,7 @@ def test_clean_image_reports_failure(client, monkeypatch):
 def test_clean_image_service_strips_data_url_prefix(monkeypatch):
     monkeypatch.setattr(image_service, "_remove_background", lambda data: b"clean" + data)
     raw = base64.b64encode(b"orig").decode()
-    out = asyncio.run(image_service.clean_image_base64(f"data:image/png;base64,{raw}", transparent=True))
+    out = asyncio.run(image_service.clean_image_base64(f"data:image/png;base64,{raw}", mode="transparent"))
     assert base64.b64decode(out) == b"cleanorig"
 
 
@@ -123,6 +131,18 @@ def test_clean_image_service_adds_studio_background(monkeypatch):
     assert result.mode == "RGB"
     assert result.getpixel((0, 0)) == image_service.STUDIO_BACKGROUND
     assert result.getpixel((5, 5)) == (200, 30, 30)
+
+
+def test_clean_image_service_uses_ai_background(monkeypatch):
+    monkeypatch.setattr(image_service, "_remove_background", lambda data: b"cutout")
+
+    async def fake_ai(cutout):
+        assert cutout == b"cutout"
+        return b"aipng"
+
+    monkeypatch.setattr(image_service, "make_ai_background", fake_ai)
+    out = asyncio.run(image_service.clean_image_base64("b3JpZw==", mode="ai"))
+    assert base64.b64decode(out) == b"aipng"
 
 
 # --- /api/guide/ask ---

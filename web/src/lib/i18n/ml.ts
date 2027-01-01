@@ -1,4 +1,9 @@
 export const ML: Record<string, string> = {
+  'Could not make the studio background.': 'സ്റ്റുഡിയോ പശ്ചാത്തലം ഉണ്ടാക്കാനായില്ല.',
+  'Could not make the AI background.': 'AI പശ്ചാത്തലം ഉണ്ടാക്കാനായില്ല.',
+  'Background': 'പശ്ചാത്തലം',
+  'AI Background': 'AI പശ്ചാത്തലം',
+  'Studio': 'സ്റ്റുഡിയോ',
   'Could not make the transparent photo.': 'സുതാര്യമായ ഫോട്ടോ ഉണ്ടാക്കാനായില്ല.',
   'Place your craft in the center with good light': 'നിങ്ങളുടെ കരകൗശലം നല്ല വെളിച്ചത്തിൽ മധ്യത്തിൽ വയ്ക്കുക',
   'Take Product Photo': 'ഉൽപ്പന്നത്തിന്റെ ഫോട്ടോ എടുക്കുക',

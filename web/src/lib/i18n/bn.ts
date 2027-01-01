@@ -1,4 +1,9 @@
 export const BN: Record<string, string> = {
+  'Could not make the studio background.': 'স্টুডিও ব্যাকগ্রাউন্ড তৈরি করা যায়নি।',
+  'Could not make the AI background.': 'AI ব্যাকগ্রাউন্ড তৈরি করা যায়নি।',
+  'Background': 'ব্যাকগ্রাউন্ড',
+  'AI Background': 'AI ব্যাকগ্রাউন্ড',
+  'Studio': 'স্টুডিও',
   'Could not make the transparent photo.': 'স্বচ্ছ ছবি তৈরি করা যায়নি।',
   'Place your craft in the center with good light': 'আপনার কারুশিল্প ভালো আলোতে মাঝখানে রাখুন',
   'Take Product Photo': 'পণ্যের ছবি তুলুন',

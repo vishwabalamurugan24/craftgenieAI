@@ -1,4 +1,9 @@
 export const TE: Record<string, string> = {
+  'Could not make the studio background.': 'స్టూడియో నేపథ్యాన్ని తయారు చేయలేకపోయాం.',
+  'Could not make the AI background.': 'AI నేపథ్యాన్ని తయారు చేయలేకపోయాం.',
+  'Background': 'నేపథ్యం',
+  'AI Background': 'AI నేపథ్యం',
+  'Studio': 'స్టూడియో',
   'Could not make the transparent photo.': 'పారదర్శక ఫోటోను తయారు చేయలేకపోయాం.',
   'Place your craft in the center with good light': 'మీ చేతిపనిని మంచి వెలుతురులో మధ్యలో ఉంచండి',
   'Take Product Photo': 'ఉత్పత్తి ఫోటో తీయండి',

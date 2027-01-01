@@ -1,4 +1,9 @@
 export const EN: Record<string, string> = {
+  'Could not make the studio background.': 'Could not make the studio background.',
+  'Could not make the AI background.': 'Could not make the AI background.',
+  'Background': 'Background',
+  'AI Background': 'AI Background',
+  'Studio': 'Studio',
   'Could not make the transparent photo.': 'Could not make the transparent photo.',
   'Place your craft in the center with good light': 'Place your craft in the center with good light',
   'Take Product Photo': 'Take Product Photo',

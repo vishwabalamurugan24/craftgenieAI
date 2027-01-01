@@ -1,4 +1,9 @@
 export const TA: Record<string, string> = {
+  'Could not make the studio background.': 'ஸ்டுடியோ பின்னணியை உருவாக்க முடியவில்லை.',
+  'Could not make the AI background.': 'AI பின்னணியை உருவாக்க முடியவில்லை.',
+  'Background': 'பின்னணி',
+  'AI Background': 'AI பின்னணி',
+  'Studio': 'ஸ்டுடியோ',
   'Could not make the transparent photo.': 'வெளிப்படையான புகைப்படத்தை உருவாக்க முடியவில்லை.',
   'Place your craft in the center with good light': 'உங்கள் கைவினையை நல்ல வெளிச்சத்தில் நடுவில் வைக்கவும்',
   'Take Product Photo': 'பொருளின் புகைப்படம் எடு',
