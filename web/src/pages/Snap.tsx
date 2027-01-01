@@ -47,7 +47,9 @@ export default function Snap() {
       const dataUrl = await readAsDataUrl(file)
       setOriginal(dataUrl)
       try {
-        const res = await cleanImage(dataUrl)
+        // Shrink large phone photos before upload so cleanup finishes quickly.
+      const small = await compressPhoto(dataUrl, 1024, 0.75)
+      const res = await cleanImage(small)
         if (res.cleaned_image) {
           setCleaned(`data:image/png;base64,${res.cleaned_image}`)
         } else {
