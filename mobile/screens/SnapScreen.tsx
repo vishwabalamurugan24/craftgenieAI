@@ -421,7 +421,7 @@ export default function SnapScreen({ navigation, route }: any) {
                   <Text style={styles.originalSub}>{cleanError}</Text>
                   <TouchableOpacity
                     style={styles.retakeButton}
-                    onPress={() => processPhoto()}
+                    onPress={() => processPhoto(undefined, DEFAULT_BACKGROUND, true)}
                     activeOpacity={0.85}
                   >
                     <MaterialIcons name="refresh" size={24} color={COLORS.primary} />

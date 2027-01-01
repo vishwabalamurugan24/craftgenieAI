@@ -115,6 +115,15 @@ export default function Snap() {
     if (sourcePhoto && original) void runCleanup(sourcePhoto, original, mode)
   }
 
+  const runDefaultCleanup = async (source: string, originalUrl: string) => {
+    if (DEFAULT_BACKGROUND === 'ai') {
+      const ok = await runCleanup(source, originalUrl, 'ai')
+      if (!ok) await runCleanup(source, originalUrl, 'studio', true) // quiet fallback
+    } else {
+      await runCleanup(source, originalUrl, DEFAULT_BACKGROUND, true)
+    }
+  }
+
   const onPick = async (file: File | null | undefined) => {
     if (!file) return
     setError('')
@@ -135,12 +144,7 @@ export default function Snap() {
       // Shrink large phone photos before upload so cleanup finishes quickly.
       const small = await compressPhoto(dataUrl, 1024, 0.75)
       setSourcePhoto(small)
-      if (DEFAULT_BACKGROUND === 'ai') {
-        const ok = await runCleanup(small, dataUrl, 'ai')
-        if (!ok) await runCleanup(small, dataUrl, 'studio', true) // quiet fallback
-      } else {
-        await runCleanup(small, dataUrl, DEFAULT_BACKGROUND, true)
-      }
+      await runDefaultCleanup(small, dataUrl)
     } catch (e: any) {
       setError(e?.message || t('Could not load the photo.'))
       setProcessing(false)
@@ -329,7 +333,7 @@ export default function Snap() {
               <button
                 type="button"
                 onClick={() => {
-                  if (sourcePhoto && original) void runCleanup(sourcePhoto, original)
+                  if (sourcePhoto && original) void runDefaultCleanup(sourcePhoto, original)
                 }}
                 className="self-start min-h-[44px] px-gutter-lg rounded-full bg-light-surface-container-lowest border border-light-primary text-light-primary font-label text-label-md inline-flex items-center gap-gutter-xs"
               >

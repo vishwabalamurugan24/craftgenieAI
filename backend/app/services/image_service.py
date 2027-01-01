@@ -1,18 +1,39 @@
 import asyncio
 import base64
 import io
+import threading
 
+import onnxruntime as ort
 from PIL import Image
 from rembg import remove
+from rembg.sessions.u2net import U2netSession
 
 from app.services.background_service import make_ai_background
 
 # Plain light studio backdrop (soft warm off-white).
 STUDIO_BACKGROUND = (245, 243, 239)
 
+_session = None
+_session_lock = threading.Lock()
+
+
+def _get_session() -> U2netSession:
+    """Load the background model once with a small, fixed memory footprint."""
+    global _session
+    if _session is None:
+        opts = ort.SessionOptions()
+        # The server has a 1 GB memory limit. Without these two settings ONNX
+        # Runtime keeps a large CPU memory pool and the first cleanup request
+        # can push the app over the limit and make Railway restart it.
+        opts.enable_cpu_mem_arena = False
+        opts.enable_mem_pattern = False
+        _session = U2netSession("u2net", opts)
+    return _session
+
 
 def _remove_background(image_bytes: bytes) -> bytes:
-    return remove(image_bytes)
+    with _session_lock:
+        return remove(image_bytes, session=_get_session())
 
 
 def _on_studio_background(cleaned_bytes: bytes) -> bytes:
