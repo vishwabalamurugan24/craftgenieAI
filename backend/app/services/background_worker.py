@@ -1,7 +1,7 @@
 """One-shot background removal worker.
 
 Runs in a separate process so its model memory is freed after each photo.
-Uses the u2net ONNX model directly with no heavy rembg imports.
+Uses the u2net ONNX model directly with only ONNX Runtime, NumPy and Pillow.
 """
 
 import io
@@ -40,7 +40,8 @@ def main() -> None:
 
     # Same u2net input preparation as rembg.
     small = img.resize((320, 320), Image.Resampling.LANCZOS)
-    ary = np.array(small) / max(float(np.max(np.array(small))), 1e-6)
+    pixels = np.array(small)
+    ary = pixels / max(float(pixels.max()), 1e-6)
     tmp = np.zeros((320, 320, 3))
     for channel in range(3):
         tmp[:, :, channel] = (ary[:, :, channel] - MEAN[channel]) / STD[channel]
@@ -48,7 +49,7 @@ def main() -> None:
 
     pred = session.run(None, {session.get_inputs()[0].name: tensor})[0][:, 0, :, :]
     low, high = np.min(pred), np.max(pred)
-    pred = (pred - low) / (high - low)
+    pred = (pred - low) / max(float(high - low), 1e-6)
     pred = np.squeeze(pred)
     mask = Image.fromarray((np.clip(pred, 0, 1) * 255).astype("uint8"), mode="L")
     mask = mask.resize(img.size, Image.Resampling.LANCZOS)

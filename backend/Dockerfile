@@ -6,7 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# System libraries needed by rembg / onnxruntime / Pillow.
+# System libraries needed by onnxruntime / Pillow.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libgl1 \
@@ -18,7 +18,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Download the background removal model during build so the first photo after
 # deploy does not wait for a 176 MB download.
-RUN python -c "from rembg import new_session; new_session('u2net')"
+COPY scripts/download_u2net.py scripts/download_u2net.py
+RUN python scripts/download_u2net.py
 
 COPY . .
 

@@ -7,8 +7,8 @@ python-dotenv==1.0.1
 pydantic==2.14.4
 pydantic-settings==2.6.0
 groq==0.13.1
-rembg==2.0.67
 onnxruntime==1.32.0
+numpy==2.4.6
 pillow==10.4.0
 pytest==8.3.3
 temporalio==1.37.0; python_version >= "3.11"
