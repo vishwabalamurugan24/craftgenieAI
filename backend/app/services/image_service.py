@@ -21,15 +21,19 @@ def _remove_background(image_bytes: bytes) -> bytes:
     The worker exits after each photo, so its ONNX model memory is released
     and never adds up with the web app's memory under the 1 GB server limit.
     """
-    proc = subprocess.run(
-        [sys.executable, "-m", "app.services.background_worker"],
-        input=image_bytes,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        cwd=BACKEND_DIR,
-        timeout=60,
-        check=False,
-    )
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-m", "app.services.background_worker"],
+            input=image_bytes,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            cwd=BACKEND_DIR,
+            timeout=30,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as e:
+        detail = (e.stderr or b"").decode("utf-8", "ignore").strip()[-300:]
+        raise RuntimeError(f"Background removal timed out. {detail}")
     if proc.returncode != 0 or not proc.stdout:
         detail = proc.stderr.decode("utf-8", "ignore").strip()[-300:]
         raise RuntimeError(f"Background removal failed. {detail}")
