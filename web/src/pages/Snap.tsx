@@ -56,9 +56,14 @@ export default function Snap() {
           setCleaned(dataUrl)
           setNote(t('Background cleanup did not return a photo. Using the original photo.'))
         }
-      } catch {
+      } catch (e: any) {
         setCleaned(dataUrl)
-        setNote(t('Background cleanup did not work. Using the original photo.'))
+        const reason = String(e?.message || '').trim()
+        setNote(
+          reason
+            ? `${t('Background cleanup did not work. Using the original photo.')} (${reason})`
+            : t('Background cleanup did not work. Using the original photo.'),
+        )
       }
     } catch (e: any) {
       setError(e?.message || t('Could not load the photo.'))
