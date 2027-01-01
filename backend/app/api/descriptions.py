@@ -10,6 +10,15 @@ router = APIRouter(prefix="/api/voice", tags=["voice"])
 
 MAX_AUDIO_BYTES = 20 * 1024 * 1024  # 20 MB
 
+# Whisper hears short craft words wrongly (for example "bat" becomes "sad").
+# This text guides the spelling of common product words in the transcript.
+PRODUCT_PROMPT = (
+    "An Indian artisan talks about a handmade product they made. "
+    "Common products: bat, pot, saree, basket, bag, doll, toy, lamp, diya, "
+    "idol, statue, bangle, earrings, necklace, mat, stool, wooden toy, "
+    "clay pot, brass lamp, handloom cloth, embroidery."
+)
+
 
 @router.post("/to-description")
 async def to_description(
@@ -32,7 +41,9 @@ async def to_description(
             tmp.write(audio_bytes)
             tmp_path = tmp.name
 
-        transcript = await transcribe_audio(tmp_path, language=language)
+        transcript = await transcribe_audio(
+            tmp_path, language=language, prompt=PRODUCT_PROMPT
+        )
         if not transcript["text"]:
             raise HTTPException(422, "We could not hear any words. Please record again.")
 

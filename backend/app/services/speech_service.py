@@ -4,7 +4,11 @@ from app.core.config import settings
 client = Groq(api_key=settings.groq_api_key)
 
 
-async def transcribe_audio(file_path: str, language: str = "ta") -> dict:
+async def transcribe_audio(
+    file_path: str,
+    language: str = "ta",
+    prompt: str | None = None,
+) -> dict:
     """
     Transcribe an audio file using Groq Whisper Large v3.
 
@@ -12,6 +16,7 @@ async def transcribe_audio(file_path: str, language: str = "ta") -> dict:
         file_path: Path to a local audio file (mp3, m4a, wav, ogg, webm)
         language: ISO-639-1 code (ta=Tamil, hi=Hindi, bn=Bengali, te=Telugu, etc.)
                   Pass "auto" to let Whisper detect the language.
+        prompt: Text that guides spelling and vocabulary of the audio.
 
     Returns:
         dict with keys: text, language, duration_seconds
@@ -24,6 +29,8 @@ async def transcribe_audio(file_path: str, language: str = "ta") -> dict:
         }
         if language != "auto":
             kwargs["language"] = language
+        if prompt:
+            kwargs["prompt"] = prompt
 
         transcription = client.audio.transcriptions.create(**kwargs)
 

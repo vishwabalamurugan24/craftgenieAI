@@ -25,6 +25,8 @@ Each object has these keys:
 - "hi": the same description in Hindi (Devanagari)
 - "tags": a list of 5-8 short SEO keyword tags in English
 
+Keep the product type and product words from the transcript. If the transcript says "bat", do not write "sad" or another object. Do not invent artisan names, places, measurements, or details that the transcript does not mention.
+
 Make the three options clearly different:
 1. "simple": plain words, short sentences.
 2. "story": warm, about the maker and the craft tradition.
