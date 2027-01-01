@@ -1,4 +1,8 @@
 export const TE: Record<string, string> = {
+  'Could not make the transparent photo.': 'పారదర్శక ఫోటోను తయారు చేయలేకపోయాం.',
+  'Place your craft in the center with good light': 'మీ చేతిపనిని మంచి వెలుతురులో మధ్యలో ఉంచండి',
+  'Take Product Photo': 'ఉత్పత్తి ఫోటో తీయండి',
+  'Transparent': 'పారదర్శకం',
   'Try again': 'మళ్లీ ప్రయత్నించండి',
   'AI cleans messy backgrounds into studio shots.': 'AI అస్తవ్యస్త నేపథ్యాలను స్టూడియో ఫోటోలుగా మారుస్తుంది.',
   'All Crafts': 'అన్ని కళాఖండాలు',

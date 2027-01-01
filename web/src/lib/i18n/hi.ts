@@ -1,4 +1,8 @@
 export const HI: Record<string, string> = {
+  'Could not make the transparent photo.': 'पारदर्शी फोटो नहीं बन सकी।',
+  'Place your craft in the center with good light': 'अपने शिल्प को अच्छी रोशनी में बीच में रखें',
+  'Take Product Photo': 'उत्पाद की फोटो लें',
+  'Transparent': 'पारदर्शी',
   'Try again': 'फिर कोशिश करें',
   'AI cleans messy backgrounds into studio shots.': 'AI गंदे बैकग्राउंड को स्टूडियो फोटो में बदलता है।',
   'All Crafts': 'सभी शिल्प',

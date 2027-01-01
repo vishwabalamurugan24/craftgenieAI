@@ -30,37 +30,77 @@ export default function Snap() {
   const [original, setOriginal] = useState('')
   const [sourcePhoto, setSourcePhoto] = useState('')
   const [cleaned, setCleaned] = useState('')
+  const [studioPhoto, setStudioPhoto] = useState('')
+  const [transparentPhoto, setTransparentPhoto] = useState('')
+  const [showTransparent, setShowTransparent] = useState(false)
   const [processing, setProcessing] = useState(false)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
 
-  const runCleanup = async (source: string, originalUrl: string) => {
+  const runCleanup = async (source: string, originalUrl: string, transparent = false) => {
+    setError('')
     setNote('')
     setProcessing(true)
-    const fail = (message: string) => {
-      setCleaned(originalUrl)
-      setNote(message)
-    }
     try {
       let res
       try {
-        res = await cleanImage(source)
+        res = await cleanImage(source, transparent)
       } catch (e) {
         if (!isTimeout(e)) throw e
-        res = await cleanImage(source) // retry once on timeout, like the phone app
+        res = await cleanImage(source, transparent) // retry once on timeout, like the phone app
       }
       if (!res.cleaned_image) {
-        fail(t('Background cleanup did not return a photo. Using the original photo.'))
+        setShowTransparent(false)
+        if (transparent && studioPhoto) {
+          setError(t('Could not make the transparent photo.'))
+        } else {
+          setCleaned(originalUrl)
+          setNote(t('Background cleanup did not return a photo. Using the original photo.'))
+        }
         return
       }
-      setCleaned(`data:image/png;base64,${res.cleaned_image}`)
+      const url = `data:image/png;base64,${res.cleaned_image}`
+      if (transparent) {
+        setTransparentPhoto(url)
+        setShowTransparent(true)
+      } else {
+        setStudioPhoto(url)
+        setShowTransparent(false)
+      }
+      setCleaned(url)
     } catch (e: any) {
       const reason = String(e?.message || '').trim()
-      const base = t('Background cleanup did not work. Using the original photo.')
-      fail(reason ? `${base} (${reason})` : base)
+      setShowTransparent(false)
+      if (transparent && studioPhoto) {
+        setCleaned(studioPhoto)
+        const base = t('Could not make the transparent photo.')
+        setError(reason ? `${base} (${reason})` : base)
+      } else {
+        setCleaned(originalUrl)
+        const base = t('Background cleanup did not work. Using the original photo.')
+        setNote(reason ? `${base} (${reason})` : base)
+      }
     } finally {
       setProcessing(false)
     }
+  }
+
+  const toggleTransparent = () => {
+    if (processing || !studioPhoto) return
+    if (showTransparent) {
+      setShowTransparent(false)
+      setCleaned(studioPhoto)
+      setNote('')
+      setError('')
+      return
+    }
+    if (transparentPhoto) {
+      setShowTransparent(true)
+      setCleaned(transparentPhoto)
+      setError('')
+      return
+    }
+    if (sourcePhoto && original) void runCleanup(sourcePhoto, original, true)
   }
 
   const onPick = async (file: File | null | undefined) => {
@@ -73,6 +113,9 @@ export default function Snap() {
     }
     setProcessing(true)
     setCleaned('')
+    setStudioPhoto('')
+    setTransparentPhoto('')
+    setShowTransparent(false)
     try {
       const dataUrl = await readAsDataUrl(file)
       setOriginal(dataUrl)
@@ -198,7 +241,7 @@ export default function Snap() {
         <main className="px-page-margin py-gutter-lg flex flex-col gap-gutter-lg">
           <div className="flex flex-col gap-gutter-xs">
             <h1 className="font-headline text-headline-lg-mobile text-light-on-surface">
-              {t('AI Studio Photo Cleanup')}
+              {t('Take Product Photo')}
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant">
               {t('Cluttered background removed automatically for eSARAS & Indiahandmade standards.')}
@@ -218,7 +261,7 @@ export default function Snap() {
                 </div>
               </div>
               <div className="flex flex-col gap-gutter-xs">
-                <div className={`relative rounded-lg overflow-hidden h-40 flex items-center justify-center bg-light-surface-container-low ${cleaned ? 'border-2 border-light-primary shadow-sm' : 'border border-dashed border-light-outline-variant'}`}>
+                <div className={`relative rounded-lg overflow-hidden h-40 flex items-center justify-center ${showTransparent ? 'bg-light-surface-container-highest' : 'bg-light-surface-container-low'} ${cleaned ? 'border-2 border-light-primary shadow-sm' : 'border border-dashed border-light-outline-variant'}`}>
                   {cleaned && !processing ? (
                     <img src={cleaned} alt="AI cleaned studio photo" className="w-full h-full object-cover" />
                   ) : (
@@ -231,11 +274,25 @@ export default function Snap() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between bg-success-container/50 border border-success/20 rounded-lg p-gutter-md">
+            <div className="flex items-center justify-between gap-gutter-sm bg-success-container/50 border border-success/20 rounded-lg p-gutter-md">
               <div className="flex items-center gap-gutter-sm">
                 <span className="material-symbols-outlined text-success text-[20px]" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">auto_fix_high</span>
                 <span className="font-label text-label-md text-light-on-surface">{statusText}</span>
               </div>
+              {studioPhoto && !note && (
+                <button
+                  type="button"
+                  onClick={toggleTransparent}
+                  disabled={processing}
+                  aria-pressed={showTransparent}
+                  className={`min-h-[36px] px-gutter-md rounded-full font-label text-label-sm inline-flex items-center gap-gutter-xs shrink-0 disabled:opacity-50 ${showTransparent ? 'bg-light-primary text-light-on-primary border border-light-primary' : 'bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant'}`}
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    {showTransparent ? 'check_box' : 'check_box_outline_blank'}
+                  </span>
+                  <span>{t('Transparent')}</span>
+                </button>
+              )}
             </div>
 
             {error && <p className="font-label text-label-md text-light-error">{error}</p>}
@@ -283,6 +340,9 @@ export default function Snap() {
 
           {cameraOpen && (
             <div className="fixed inset-0 z-50 bg-black/80 flex flex-col items-center justify-center gap-gutter-md p-gutter-md">
+              <p className="px-gutter-md py-gutter-sm rounded-xl bg-light-primary/90 text-light-on-primary font-label text-label-md text-center max-w-[320px]">
+                {t('Place your craft in the center with good light')}
+              </p>
               <video ref={videoRef} autoPlay playsInline muted className="w-full max-w-[390px] rounded-lg bg-black" />
               <canvas ref={canvasRef} className="hidden" />
               {cameraError && <p className="font-label text-label-md text-light-error">{cameraError}</p>}

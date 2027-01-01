@@ -1,4 +1,8 @@
 export const ML: Record<string, string> = {
+  'Could not make the transparent photo.': 'സുതാര്യമായ ഫോട്ടോ ഉണ്ടാക്കാനായില്ല.',
+  'Place your craft in the center with good light': 'നിങ്ങളുടെ കരകൗശലം നല്ല വെളിച്ചത്തിൽ മധ്യത്തിൽ വയ്ക്കുക',
+  'Take Product Photo': 'ഉൽപ്പന്നത്തിന്റെ ഫോട്ടോ എടുക്കുക',
+  'Transparent': 'സുതാര്യം',
   'Try again': 'വീണ്ടും ശ്രമിക്കുക',
   'AI cleans messy backgrounds into studio shots.': 'AI ക്രമരഹിത പശ്ചാത്തലങ്ങൾ സ്റ്റുഡിയോ ഷോട്ടുകളാക്കി മാറ്റുന്നു.',
   'All Crafts': 'എല്ലാ കരകൗശലങ്ങളും',

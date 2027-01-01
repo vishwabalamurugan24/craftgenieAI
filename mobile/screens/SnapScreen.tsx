@@ -55,7 +55,9 @@ export default function SnapScreen({ navigation, route }: any) {
 
   const [permission, requestPermission] = useCameraPermissions();
   const [photo, setPhoto] = useState<string | null>(null);
-  const [cleanedUri, setCleanedUri] = useState<string | null>(null);
+  const [studioUri, setStudioUri] = useState<string | null>(null);
+  const [transparentUri, setTransparentUri] = useState<string | null>(null);
+  const [showTransparent, setShowTransparent] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [cleanError, setCleanError] = useState<string | null>(null);
   const [aiAdvice, setAiAdvice] = useState<string>('');
@@ -64,6 +66,7 @@ export default function SnapScreen({ navigation, route }: any) {
   const cameraRef = useRef<any>(null);
   const photoBase64Ref = useRef<string | null>(null);
   const isCapturingRef = useRef(false);
+  const cleanedUri = showTransparent ? transparentUri : studioUri;
 
   useEffect(() => {
     AsyncStorage.getItem('craftgenie:aiTips').then((value) => {
@@ -127,7 +130,9 @@ export default function SnapScreen({ navigation, route }: any) {
           return;
         }
         setPhoto(newPhoto.uri);
-        setCleanedUri(null);
+        setStudioUri(null);
+        setTransparentUri(null);
+        setShowTransparent(false);
         // Shrink the photo before upload so weak networks can send it.
         const uploadBase64 = await compressPhotoBase64(newPhoto.uri, newPhoto.base64 || '');
         if (!uploadBase64) {
@@ -146,7 +151,7 @@ export default function SnapScreen({ navigation, route }: any) {
     }
   };
 
-  const processPhoto = async (base64Data?: string) => {
+  const processPhoto = async (base64Data?: string, transparent = false) => {
     const data = base64Data || photoBase64Ref.current;
     if (!data) {
       Alert.alert(t.alertError, t.errNoPhoto);
@@ -159,7 +164,7 @@ export default function SnapScreen({ navigation, route }: any) {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image_base64: data }),
+          body: JSON.stringify({ image_base64: data, transparent }),
         },
         45000,
       );
@@ -178,14 +183,35 @@ export default function SnapScreen({ navigation, route }: any) {
         if (!isTimeout(err)) throw err;
         uri = await runOnce(); // retry once on timeout
       }
-      setCleanedUri(uri);
+      if (transparent) {
+        setTransparentUri(uri);
+        setShowTransparent(true);
+      } else {
+        setStudioUri(uri);
+        setShowTransparent(false);
+      }
     } catch (error: any) {
       const message = error instanceof NetError ? netErrorMessage(t, error) : error?.message || t.netErrBackend;
-      setCleanedUri(null);
-      setCleanError(message);
-      Alert.alert(t.netErrTitle, message);
+      if (transparent) {
+        Alert.alert(t.netErrTitle, message);
+      } else {
+        setStudioUri(null);
+        setCleanError(message);
+        Alert.alert(t.netErrTitle, message);
+      }
     } finally {
       setIsProcessing(false);
+    }
+  };
+
+  const toggleTransparent = () => {
+    if (isProcessing || !studioUri) return;
+    if (showTransparent) {
+      setShowTransparent(false);
+    } else if (transparentUri) {
+      setShowTransparent(true);
+    } else {
+      processPhoto(undefined, true);
     }
   };
 
@@ -223,7 +249,9 @@ export default function SnapScreen({ navigation, route }: any) {
       }
       photoBase64Ref.current = uploadBase64;
       setPhoto(asset.uri);
-      setCleanedUri(null);
+      setStudioUri(null);
+      setTransparentUri(null);
+      setShowTransparent(false);
       processPhoto(uploadBase64);
     } catch (err) {
       console.log('Gallery pick failed', err);
@@ -235,7 +263,9 @@ export default function SnapScreen({ navigation, route }: any) {
     isCapturingRef.current = false;
     photoBase64Ref.current = null;
     setPhoto(null);
-    setCleanedUri(null);
+    setStudioUri(null);
+    setTransparentUri(null);
+    setShowTransparent(false);
     setCleanError(null);
     setIsProcessing(false);
     setIsAiListening(true);
@@ -376,9 +406,27 @@ export default function SnapScreen({ navigation, route }: any) {
               ) : (
                 <Image
                   source={{ uri: cleanedUri || CLEANED_IMAGE }}
-                  style={styles.cleanedImage}
+                  style={[styles.cleanedImage, showTransparent && styles.cleanedImageTransparent]}
                   resizeMode="contain"
                 />
+              )}
+              {studioUri && !isProcessing && !cleanError && (
+                <TouchableOpacity
+                  style={[styles.transparentToggle, showTransparent && styles.transparentToggleOn]}
+                  onPress={toggleTransparent}
+                  activeOpacity={0.85}
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: showTransparent }}
+                >
+                  <MaterialIcons
+                    name={showTransparent ? 'check-box' : 'check-box-outline-blank'}
+                    size={20}
+                    color={showTransparent ? COLORS.onPrimary : COLORS.primary}
+                  />
+                  <Text style={[styles.transparentToggleText, showTransparent && styles.transparentToggleTextOn]}>
+                    {t.transparentToggle}
+                  </Text>
+                </TouchableOpacity>
               )}
             </View>
 
@@ -453,6 +501,11 @@ const styles = StyleSheet.create({
   cleanedHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
   cleanedLabel: { fontSize: 14, fontWeight: '700', color: COLORS.primary },
   cleanedImage: { width: '100%', height: 224, borderRadius: 8, backgroundColor: COLORS.surfaceContainerLowest },
+  cleanedImageTransparent: { backgroundColor: COLORS.surfaceContainerHighest },
+  transparentToggle: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: 40, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1.5, borderColor: COLORS.primary, backgroundColor: COLORS.surfaceContainerLowest },
+  transparentToggleOn: { backgroundColor: COLORS.primary },
+  transparentToggleText: { fontSize: 14, fontWeight: '700', color: COLORS.primary },
+  transparentToggleTextOn: { color: COLORS.onPrimary },
   processingBox: { height: 224, alignItems: 'center', justifyContent: 'center' },
   originalCard: { backgroundColor: COLORS.surfaceContainerLow, borderWidth: 1, borderColor: COLORS.outlineVariant, borderRadius: 12, padding: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
   originalThumb: { width: 80, height: 64, borderRadius: 8, backgroundColor: COLORS.surfaceContainer },

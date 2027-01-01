@@ -1,4 +1,8 @@
 export const EN: Record<string, string> = {
+  'Could not make the transparent photo.': 'Could not make the transparent photo.',
+  'Place your craft in the center with good light': 'Place your craft in the center with good light',
+  'Take Product Photo': 'Take Product Photo',
+  'Transparent': 'Transparent',
   'Try again': 'Try again',
   'AI cleans messy backgrounds into studio shots.': 'AI cleans messy backgrounds into studio shots.',
   'All Crafts': 'All Crafts',

@@ -1,4 +1,8 @@
 export const BN: Record<string, string> = {
+  'Could not make the transparent photo.': 'স্বচ্ছ ছবি তৈরি করা যায়নি।',
+  'Place your craft in the center with good light': 'আপনার কারুশিল্প ভালো আলোতে মাঝখানে রাখুন',
+  'Take Product Photo': 'পণ্যের ছবি তুলুন',
+  'Transparent': 'স্বচ্ছ',
   'Try again': 'আবার চেষ্টা করুন',
   'AI cleans messy backgrounds into studio shots.': 'AI এলোমেলো ব্যাকগ্রাউন্ডকে স্টুডিও ফটোতে পরিণত করে।',
   'All Crafts': 'সব কারুশিল্প',

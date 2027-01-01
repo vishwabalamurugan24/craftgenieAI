@@ -1,4 +1,8 @@
 export const TA: Record<string, string> = {
+  'Could not make the transparent photo.': 'வெளிப்படையான புகைப்படத்தை உருவாக்க முடியவில்லை.',
+  'Place your craft in the center with good light': 'உங்கள் கைவினையை நல்ல வெளிச்சத்தில் நடுவில் வைக்கவும்',
+  'Take Product Photo': 'பொருளின் புகைப்படம் எடு',
+  'Transparent': 'வெளிப்படையானது',
   'Try again': 'மீண்டும் முயற்சி',
   'AI cleans messy backgrounds into studio shots.': 'AI குழப்பமான பின்னணியை ஸ்டுடியோ புகைப்படமாக மாற்றுகிறது.',
   'All Crafts': 'அனைத்து கைவினைகள்',

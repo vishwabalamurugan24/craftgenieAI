@@ -82,7 +82,15 @@ def test_clean_image_returns_cleaned_base64(client, monkeypatch):
     resp = client.post("/api/images/clean", json={"image_base64": "b3JpZw=="})
     assert resp.status_code == 200
     assert resp.json() == {"cleaned_image": "Y2xlYW5lZA=="}
-    assert calls == [(("b3JpZw==",), {})]
+    assert calls == [(("b3JpZw==",), {"transparent": False})]
+
+
+def test_clean_image_passes_transparent_flag(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(images, "clean_image_base64", fake_async("Y2xlYW5lZA==", calls=calls))
+    resp = client.post("/api/images/clean", json={"image_base64": "b3JpZw==", "transparent": True})
+    assert resp.status_code == 200
+    assert calls == [(("b3JpZw==",), {"transparent": True})]
 
 
 def test_clean_image_reports_failure(client, monkeypatch):
@@ -95,8 +103,26 @@ def test_clean_image_reports_failure(client, monkeypatch):
 def test_clean_image_service_strips_data_url_prefix(monkeypatch):
     monkeypatch.setattr(image_service, "_remove_background", lambda data: b"clean" + data)
     raw = base64.b64encode(b"orig").decode()
-    out = asyncio.run(image_service.clean_image_base64(f"data:image/png;base64,{raw}"))
+    out = asyncio.run(image_service.clean_image_base64(f"data:image/png;base64,{raw}", transparent=True))
     assert base64.b64decode(out) == b"cleanorig"
+
+
+def test_clean_image_service_adds_studio_background(monkeypatch):
+    from io import BytesIO
+    from PIL import Image
+
+    cutout = Image.new("RGBA", (10, 10), (0, 0, 0, 0))
+    cutout.putpixel((5, 5), (200, 30, 30, 255))
+    buf = BytesIO()
+    cutout.save(buf, format="PNG")
+    png = buf.getvalue()
+    monkeypatch.setattr(image_service, "_remove_background", lambda data: png)
+    raw = base64.b64encode(b"orig").decode()
+    out = asyncio.run(image_service.clean_image_base64(raw))
+    result = Image.open(BytesIO(base64.b64decode(out)))
+    assert result.mode == "RGB"
+    assert result.getpixel((0, 0)) == image_service.STUDIO_BACKGROUND
+    assert result.getpixel((5, 5)) == (200, 30, 30)
 
 
 # --- /api/guide/ask ---
